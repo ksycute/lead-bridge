@@ -90,7 +90,8 @@ export function ReviewForm({ person, proposal, applyAction, skipAction }: Props)
   const nothingToChange =
     proposal.fieldChanges.length === 0 &&
     proposal.relationshipTypes.length === 0 &&
-    proposal.tags.length === 0;
+    proposal.tags.length === 0 &&
+    (proposal.followUps ?? []).length === 0;
 
   return (
     <form action={applyAction} className="space-y-7">
@@ -172,6 +173,31 @@ export function ReviewForm({ person, proposal, applyAction, skipAction }: Props)
               <PillToggle key={tag} name="tag" value={tag} color={colorFor(tag)} label={tag} />
             ))}
           </div>
+        </Section>
+      )}
+
+      {(proposal.followUps ?? []).length > 0 && (
+        <Section title="후속 할 일" hint="체크한 항목이 할 일 목록에 추가됩니다. 문구는 고칠 수 있습니다.">
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {(proposal.followUps ?? []).map((text, i) => (
+              <li key={i} className="flex items-center gap-3 px-3 py-1.5">
+                <input
+                  type="checkbox"
+                  name="apply_followup"
+                  value={i}
+                  defaultChecked
+                  aria-label={`할 일 추가: ${text}`}
+                  className="size-4 accent-[#2383e2]"
+                />
+                <input
+                  name={`followup_${i}`}
+                  defaultValue={text}
+                  aria-label="할 일 문구"
+                  className="h-7 min-w-0 flex-1 rounded-[4px] px-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-background focus-visible:shadow-[0_0_0_1px_rgb(35_131_226/0.57),0_0_0_3px_rgb(35_131_226/0.2)]"
+                />
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
 

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LayoutGrid, Plus, Users } from "lucide-react";
+import { LayoutGrid, ListChecks, Plus, Users } from "lucide-react";
 import { fetchPeople } from "@/lib/queries";
 import { PersonAvatar } from "./PersonAvatar";
 import { SidebarLink, SidebarLinkView } from "./SidebarLink";
@@ -26,6 +26,7 @@ async function SidebarPeople() {
 const NAV = [
   { href: "/", label: "사람", icon: Users, exact: true },
   { href: "/groups", label: "그룹", icon: LayoutGrid, exact: false },
+  { href: "/follow-ups", label: "할 일", icon: ListChecks, exact: false },
   { href: "/people/new", label: "새 사람", icon: Plus, exact: true },
 ];
 

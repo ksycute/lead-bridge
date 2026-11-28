@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
+  followUps as followUpsTable,
   notes,
   people,
   PROPOSABLE_FIELDS,
@@ -11,6 +12,7 @@ import {
   type RelationshipType,
 } from "@/db/schema";
 import { AnalysisError, type NoteAnalyzer, type RawProposal } from "./ai/analyzer";
+import { parseFollowUpText } from "./follow-ups";
 import { EMAIL_RE, isIsoDate } from "./validate";
 
 
@@ -49,7 +51,13 @@ export function normalizeProposal(person: Person, raw: RawProposal): Proposal {
     if (tag && tag.length <= 30 && !person.tags.includes(tag) && !tags.includes(tag)) tags.push(tag);
   }
 
-  return { summary: raw.summary.trim(), fieldChanges, relationshipTypes, tags };
+  const followUps: string[] = [];
+  for (const item of raw.followUps) {
+    const text = parseFollowUpText(item);
+    if (text && !followUps.includes(text) && followUps.length < 10) followUps.push(text);
+  }
+
+  return { summary: raw.summary.trim(), fieldChanges, relationshipTypes, tags, followUps };
 }
 
 /**
@@ -86,12 +94,14 @@ export type ReviewDecision = {
   fields: Partial<Record<ProposableField, string>>;
   relationshipTypes: RelationshipType[];
   tags: string[];
+  followUps: string[];
 };
 
 /**
  * Reads the review form. Only items that were actually proposed can be
  * applied; field values may be edited but not blanked.
- *   apply_field=<field> (checked) + value_<field>, relationshipType=<type>, tag=<tag>, summary
+ *   apply_field=<field> (checked) + value_<field>, relationshipType=<type>, tag=<tag>,
+ *   apply_followup=<index> (checked) + followup_<index> (editable text), summary
  */
 export function parseReviewForm(formData: FormData, proposal: Proposal): ReviewDecision {
   const all = (key: string) =>
@@ -106,6 +116,14 @@ export function parseReviewForm(formData: FormData, proposal: Proposal): ReviewD
     if (validFieldValue(change.field, value)) fields[change.field] = value;
   }
 
+  const pickedFollowUps = new Set(all("apply_followup"));
+  const followUps: string[] = [];
+  (proposal.followUps ?? []).forEach((_, i) => {
+    if (!pickedFollowUps.has(String(i))) return;
+    const text = parseFollowUpText(formData.get(`followup_${i}`));
+    if (text && !followUps.includes(text)) followUps.push(text);
+  });
+
   const pickedTypes = new Set(all("relationshipType"));
   const pickedTags = new Set(all("tag"));
   const summary = formData.get("summary");
@@ -115,6 +133,7 @@ export function parseReviewForm(formData: FormData, proposal: Proposal): ReviewD
     fields,
     relationshipTypes: proposal.relationshipTypes.filter((t) => pickedTypes.has(t)),
     tags: proposal.tags.filter((t) => pickedTags.has(t)),
+    followUps,
   };
 }
 
@@ -142,6 +161,11 @@ export function applyReview(db: Db, noteId: number, decision: ReviewDecision): b
       .set({ ...fields, relationshipTypes, tags, updatedAt: sql`(datetime('now'))` })
       .where(eq(people.id, person.id))
       .run();
+    if (decision.followUps.length > 0) {
+      tx.insert(followUpsTable)
+        .values(decision.followUps.map((text) => ({ personId: person.id, noteId, text })))
+        .run();
+    }
     tx.update(notes)
       .set({
         analysisStatus: "applied",

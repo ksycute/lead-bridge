@@ -68,6 +68,8 @@ export type Proposal = {
   fieldChanges: { field: ProposableField; value: string; reason: string }[];
   relationshipTypes: RelationshipType[];
   tags: string[];
+  /** Missing on proposals stored before follow-ups existed. */
+  followUps?: string[];
 };
 
 /**
@@ -116,3 +118,25 @@ export const notes = sqliteTable(
 );
 
 export type Note = typeof notes.$inferSelect;
+
+/** Something to do for a person: a promise I made, something they asked for, something to check. */
+export const followUps = sqliteTable(
+  "follow_ups",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    personId: integer("person_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+    /** The note it came from; null when added by hand. Kept if the note is deleted. */
+    noteId: integer("note_id").references(() => notes.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    done: integer("done", { mode: "boolean" }).notNull().default(false),
+    doneAt: text("done_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (t) => [index("follow_ups_person_done_idx").on(t.personId, t.done)],
+);
+
+export type FollowUp = typeof followUps.$inferSelect;

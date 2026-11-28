@@ -6,6 +6,7 @@ import type { NoteAnalyzer } from "./analyzer";
  *   "회사: X" / "직함: X" / "이메일: X"  -> field changes
  *   "#태그"                              -> tags
  *   "[투자자]" "[고객]" "[파트너]" "[동료]" -> relationship types
+ *   "할 일: X" (one per line)            -> follow-ups
  *   "!실패"                              -> throws (to test the failure path)
  */
 export const fakeAnalyzer: NoteAnalyzer = async ({ note }) => {
@@ -28,11 +29,13 @@ export const fakeAnalyzer: NoteAnalyzer = async ({ note }) => {
     .map(([, type]) => type);
 
   const tags = [...body.matchAll(/#([^\s#,]+)/g)].map((m) => m[1]);
+  const followUps = [...body.matchAll(/할 일:\s*([^\n]+)/g)].map((m) => m[1].trim());
 
   return {
     summary: `(가짜 요약) ${body.replace(/\s+/g, " ").slice(0, 60)}`,
     fieldChanges,
     relationshipTypes,
     tags,
+    followUps,
   };
 };

@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { getDb } from "@/db/client";
+import { listAllFollowUps, listFollowUps } from "./follow-ups";
 import { listNotes } from "./notes";
 import { getPerson, listPeople } from "./people";
 import { getNoteForReview } from "./review";
@@ -26,4 +27,14 @@ export async function fetchNotes(personId: number) {
 export async function fetchNoteForReview(personId: number, noteId: number) {
   await connection();
   return getNoteForReview(getDb(), personId, noteId);
+}
+
+export async function fetchFollowUps(personId: number) {
+  await connection();
+  return listFollowUps(getDb(), personId, { includeDone: true });
+}
+
+export async function fetchAllFollowUps(includeDone: boolean) {
+  await connection();
+  return listAllFollowUps(getDb(), { includeDone });
 }

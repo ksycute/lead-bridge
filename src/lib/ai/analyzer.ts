@@ -17,6 +17,7 @@ export const RawProposalSchema = z.object({
   ),
   relationshipTypes: z.array(z.enum(RELATIONSHIP_TYPES)),
   tags: z.array(z.string()),
+  followUps: z.array(z.string()),
 });
 
 export type RawProposal = z.infer<typeof RawProposalSchema>;

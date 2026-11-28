@@ -4,6 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { getAnalyzer } from "@/lib/ai/analyzer";
+import {
+  addFollowUp,
+  deleteFollowUp,
+  getFollowUp,
+  parseFollowUpText,
+  setFollowUpDone,
+} from "@/lib/follow-ups";
 import { createNote, parseNoteForm, type NoteFieldErrors } from "@/lib/notes";
 import {
   analyzeNote,
@@ -157,4 +164,37 @@ export async function deletePersonAction(id: number): Promise<void> {
   deletePerson(getDb(), id);
   revalidatePath("/");
   redirect("/");
+}
+
+export type AddFollowUpState = { error?: string; attempt: number };
+
+export async function addFollowUpAction(
+  personId: number,
+  prev: AddFollowUpState,
+  formData: FormData,
+): Promise<AddFollowUpState> {
+  const text = parseFollowUpText(formData.get("text"));
+  if (!text) return { error: "할 일을 200자 이내로 입력해 주세요.", attempt: prev.attempt + 1 };
+  if (!addFollowUp(getDb(), personId, text)) redirect("/");
+  revalidatePath(`/people/${personId}`);
+  revalidatePath("/follow-ups");
+  return { attempt: prev.attempt + 1 };
+}
+
+export async function setFollowUpDoneAction(id: number, done: boolean): Promise<void> {
+  const db = getDb();
+  const followUp = getFollowUp(db, id);
+  if (!followUp) return;
+  setFollowUpDone(db, id, done);
+  revalidatePath(`/people/${followUp.personId}`);
+  revalidatePath("/follow-ups");
+}
+
+export async function deleteFollowUpAction(id: number): Promise<void> {
+  const db = getDb();
+  const followUp = getFollowUp(db, id);
+  if (!followUp) return;
+  deleteFollowUp(db, id);
+  revalidatePath(`/people/${followUp.personId}`);
+  revalidatePath("/follow-ups");
 }

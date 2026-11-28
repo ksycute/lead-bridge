@@ -25,7 +25,7 @@ Personal, single-user web app for recording the people I meet and getting AI hel
 ## AI
 
 - Claude API key goes in `.env.local` as `ANTHROPIC_API_KEY` (git-ignored via `.env*`); restart the app after changing it. Without a key, analysis fails gracefully and the note is kept.
-- `LEAD_BRIDGE_FAKE_AI=1` swaps in `src/lib/ai/fake-analyzer.ts` (deterministic, offline, reads markers like `회사: X`, `#태그`, `[투자자]`, `!실패`). Use it for E2E runs; never spend real API calls in tests.
+- `LEAD_BRIDGE_FAKE_AI=1` swaps in `src/lib/ai/fake-analyzer.ts` (deterministic, offline, reads markers like `회사: X`, `#태그`, `[투자자]`, `할 일: X`, `!실패`). Use it for E2E runs; never spend real API calls in tests.
 - Analyzers implement `NoteAnalyzer` (`src/lib/ai/analyzer.ts`). The real one (`claude-analyzer.ts`) uses `claude-opus-5-5` with structured outputs (zod schema) and server-side refusal fallbacks (`fallbacks: "default"`). Model output is never trusted directly: `normalizeProposal` in `src/lib/review.ts` drops invalid, duplicate or no-op suggestions.
 - Note review flow: save note -> `analyzeNote` (status `ready` or `failed`) -> review page `/people/[id]/notes/[noteId]/review` -> `applyReview` (only checked items) or `skipReview`. The note is always saved before analysis.
 

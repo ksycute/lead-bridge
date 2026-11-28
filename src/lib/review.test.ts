@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/db/client";
 import type { Person } from "@/db/schema";
 import type { NoteAnalyzer, RawProposal } from "./ai/analyzer";
+import { listFollowUps } from "./follow-ups";
 import { createNote, listNotes } from "./notes";
 import { createPerson, getPerson, type PersonInput } from "./people";
 import {
@@ -36,6 +37,7 @@ const raw = (overrides: Partial<RawProposal> = {}): RawProposal => ({
   fieldChanges: [],
   relationshipTypes: [],
   tags: [],
+  followUps: [],
   ...overrides,
 });
 
@@ -89,6 +91,18 @@ describe("normalizeProposal", () => {
   });
 });
 
+describe("normalizeProposal follow-ups", () => {
+  it("trims, drops blanks and duplicates, caps the count", () => {
+    const person = { ...base, id: 1 } as Person;
+    const p = normalizeProposal(
+      person,
+      raw({ followUps: [" 자료 보내기 ", "", "자료 보내기", ...Array.from({ length: 12 }, (_, i) => `일 ${i}`)] }),
+    );
+    expect(p.followUps?.[0]).toBe("자료 보내기");
+    expect(p.followUps).toHaveLength(10);
+  });
+});
+
 describe("parseReviewForm", () => {
   const proposal = {
     summary: "요약",
@@ -98,6 +112,7 @@ describe("parseReviewForm", () => {
     ],
     relationshipTypes: ["investor" as const],
     tags: ["반도체", "술 안 마심"],
+    followUps: ["자료 보내기", "B 대표 소개"],
   };
 
   it("takes only checked items, with edited values", () => {
@@ -116,7 +131,22 @@ describe("parseReviewForm", () => {
       fields: { company: "디이에프 코리아" },
       relationshipTypes: [],
       tags: ["반도체"],
+      followUps: [],
     });
+  });
+
+  it("takes checked follow-ups with edited text, ignoring blanks and unknown indexes", () => {
+    const decision = parseReviewForm(
+      form([
+        ["apply_followup", "0"],
+        ["followup_0", " 투자 자료 보내기 "],
+        ["followup_1", "B 대표 소개"], // unchecked
+        ["apply_followup", "5"],
+        ["followup_5", "끼워 넣은 할 일"],
+      ]),
+      proposal,
+    );
+    expect(decision.followUps).toEqual(["투자 자료 보내기"]);
   });
 
   it("ignores items that weren't proposed and blank edited values", () => {
@@ -172,6 +202,7 @@ describe("analysis and review flow", () => {
       fieldChanges: [],
       relationshipTypes: ["investor"],
       tags: ["반도체"],
+      followUps: [],
     });
   });
 
@@ -207,6 +238,7 @@ describe("analysis and review flow", () => {
           ],
           relationshipTypes: ["investor"],
           tags: ["반도체", "술 안 마심"],
+          followUps: ["투자 자료 보내기", "B 대표 소개"],
         }),
       ),
     );
@@ -218,10 +250,13 @@ describe("analysis and review flow", () => {
         ["value_company", "디이에프"],
         ["relationshipType", "investor"],
         ["tag", "반도체"],
+        ["apply_followup", "1"],
+        ["followup_1", "B 대표 소개해 주기"],
       ]),
       note.proposal!,
     );
     expect(applyReview(db, noteId, decision)).toBe(true);
+    expect(listFollowUps(db, personId).map((f) => [f.text, f.noteId])).toEqual([["B 대표 소개해 주기", noteId]]);
 
     const person = getPerson(db, personId)!;
     expect(person.company).toBe("디이에프");
@@ -238,7 +273,7 @@ describe("analysis and review flow", () => {
 
   it("won't apply a note that isn't ready", () => {
     expect(
-      applyReview(db, noteId, { summary: "x", fields: { company: "z" }, relationshipTypes: [], tags: [] }),
+      applyReview(db, noteId, { summary: "x", fields: { company: "z" }, relationshipTypes: [], tags: [], followUps: [] }),
     ).toBe(false);
     expect(getPerson(db, personId)!.company).toBe("에이비씨");
   });
@@ -254,7 +289,7 @@ describe("analysis and review flow", () => {
     expect(updateNoteBody(db, noteId, "고친 내용")).toBe(true);
     expect(listNotes(db, personId)[0].body).toBe("고친 내용");
     await analyzeNote(db, noteId, fake(raw()));
-    applyReview(db, noteId, { summary: "s", fields: {}, relationshipTypes: [], tags: [] });
+    applyReview(db, noteId, { summary: "s", fields: {}, relationshipTypes: [], tags: [], followUps: [] });
     expect(updateNoteBody(db, noteId, "또 고침")).toBe(false);
   });
 });

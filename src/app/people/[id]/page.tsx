@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Handshake, Pencil, Tag } from "lucide-react";
-import { createNoteAction, deletePersonAction } from "@/app/actions";
+import { addFollowUpAction, createNoteAction, deletePersonAction } from "@/app/actions";
+import { AddFollowUpForm } from "@/components/AddFollowUpForm";
 import { DeletePersonButton } from "@/components/DeletePersonButton";
+import { FollowUpList } from "@/components/FollowUpList";
 import { NoteForm } from "@/components/NoteForm";
 import { NoteTimeline } from "@/components/NoteTimeline";
 import { PersonAvatar } from "@/components/PersonAvatar";
@@ -15,7 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { todayInSeoul } from "@/lib/notes";
 import { parseId } from "@/lib/people";
 import { PERSON_TEXT_FIELDS } from "@/lib/person-fields";
-import { fetchNotes, fetchPerson } from "@/lib/queries";
+import { fetchFollowUps, fetchNotes, fetchPerson } from "@/lib/queries";
 
 const Empty = () => <span className="px-1.5 text-sm text-muted-foreground/60">비어 있음</span>;
 
@@ -24,6 +26,9 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
   const person = id === null ? undefined : await fetchPerson(id);
   if (!person) notFound();
   const notes = await fetchNotes(person.id);
+  const followUps = await fetchFollowUps(person.id);
+  const openFollowUps = followUps.filter((f) => !f.done);
+  const doneFollowUps = followUps.filter((f) => f.done);
 
   return (
     <>
@@ -78,6 +83,34 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
             )}
           </PropertyRow>
         </div>
+
+        <Separator className="my-6" />
+
+        <section aria-labelledby="follow-ups-heading" className="space-y-2">
+          <h2 id="follow-ups-heading" className="text-xl font-semibold">
+            할 일
+            {openFollowUps.length > 0 && (
+              <span className="ml-2 text-base font-normal text-muted-foreground">
+                {openFollowUps.length}
+              </span>
+            )}
+          </h2>
+          {openFollowUps.length === 0 && (
+            <p className="px-1 text-sm text-muted-foreground">남은 할 일이 없습니다.</p>
+          )}
+          <FollowUpList followUps={openFollowUps} />
+          <AddFollowUpForm action={addFollowUpAction.bind(null, person.id)} />
+          {doneFollowUps.length > 0 && (
+            <details className="px-1 pt-1">
+              <summary className="cursor-pointer text-sm text-muted-foreground select-none">
+                완료한 할 일 {doneFollowUps.length}개
+              </summary>
+              <div className="mt-1">
+                <FollowUpList followUps={doneFollowUps} />
+              </div>
+            </details>
+          )}
+        </section>
 
         <Separator className="my-6" />
 
