@@ -2,7 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
-import { applyReviewAction, reanalyzeNoteAction, skipReviewAction } from "@/app/actions";
+import {
+  applyReviewAction,
+  deleteNoteAction,
+  reanalyzeNoteAction,
+  skipReviewAction,
+} from "@/app/actions";
+import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { ReanalyzeForm } from "@/components/ReanalyzeForm";
 import { ReviewForm } from "@/components/ReviewForm";
 import { PageBody, Topbar } from "@/components/Topbar";
@@ -31,6 +37,13 @@ async function Review({ params }: { params: Promise<{ id: string; noteId: string
           { label: person.name, href: personHref },
           { label: "기록 검토" },
         ]}
+        actions={
+          <ConfirmDeleteButton
+            label="기록 삭제"
+            confirmMessage={`${formatMetOn(note.metOn)} 기록을 삭제할까요? 되돌릴 수 없습니다.`}
+            action={deleteNoteAction.bind(null, person.id, note.id)}
+          />
+        }
       />
       <PageBody>
         <div className="mb-8">

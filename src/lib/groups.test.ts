@@ -15,6 +15,9 @@ function person(name: string, relationshipTypes: RelationshipType[]): Person {
     firstMetDate: null,
     relationshipTypes,
     tags: [],
+    summary: null,
+    summaryUpdatedAt: null,
+    summaryError: null,
     createdAt: "",
     updatedAt: "",
   };

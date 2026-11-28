@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertCircle, Sparkles } from "lucide-react";
+import { AlertCircle, Pencil, Sparkles } from "lucide-react";
 import type { Note } from "@/db/schema";
 import { formatMetOn } from "@/lib/notes";
 
@@ -43,13 +43,23 @@ export function NoteTimeline({ notes, personId }: { notes: Note[]; personId: num
   return (
     <ol className="relative ml-1.5 border-l border-border">
       {notes.map((note) => (
-        <li key={note.id} className="relative pb-8 pl-6 last:pb-2">
+        <li key={note.id} className="group relative pb-8 pl-6 last:pb-2">
           <span className="absolute top-[7px] -left-[4.5px] size-2 rounded-full bg-[#c7c6c4]" />
           <div className="flex flex-wrap items-center gap-2">
             <time dateTime={note.metOn} className="text-sm font-semibold">
               {formatMetOn(note.metOn)}
             </time>
             <ReviewBadge note={note} personId={personId} />
+            {(note.analysisStatus === "applied" || note.analysisStatus === "skipped") && (
+              <Link
+                href={`/people/${personId}/notes/${note.id}/edit`}
+                aria-label={`${formatMetOn(note.metOn)} 기록 수정`}
+                className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-accent focus-visible:opacity-100"
+              >
+                <Pencil className="size-3" />
+                수정
+              </Link>
+            )}
           </div>
           {note.summary && (
             <p className="mt-2 rounded-md bg-[#f7f7f5] px-3 py-2 text-[15px] leading-relaxed">

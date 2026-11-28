@@ -18,7 +18,8 @@ Personal, single-user web app for recording the people I meet and getting AI hel
 - Domain logic lives in `src/lib/*` as plain functions that take a `Db`, so tests use `openDb(":memory:")`. Server actions in `src/app/actions.ts` stay thin.
 - Mutations use plain `<form action={serverAction}>` (not onClick handlers), so they can be exercised over plain HTTP by copying the form's hidden `$ACTION_*` fields. Because pages are partially prerendered, a POST that re-renders (e.g. validation errors) streams only action state, not form HTML: assert on the state payload, not on input attributes.
   - In streamed HTML, form order doesn't match the screen: pick a form by an input it contains, and send only the `$ACTION_REF_n` / `$ACTION_n:*` fields of the action you mean (a `formAction` button's fields sit inside the same form).
-  - Visible text checks: React splits text with `<!-- -->` (allow whitespace), the sidebar's streamed people list lands outside `<aside>`, and the timeline repeats memo text, so scope checks to the relevant section.
+  - Visible text checks: React splits text with `<!-- -->` (allow whitespace), the sidebar's streamed people list lands outside `<aside>`, and the timeline and AI summary repeat memo text, so scope checks to the relevant section.
+  - React's attribute order varies (`name` may come after `class`, `value` after `checked`): parse attributes, don't regex a fixed order.
 - Any client component reading the URL (`usePathname`, `useSearchParams`) must sit inside `<Suspense>`, or the build fails.
 - UI text is Korean.
 
@@ -28,6 +29,7 @@ Personal, single-user web app for recording the people I meet and getting AI hel
 - `LEAD_BRIDGE_FAKE_AI=1` swaps in `src/lib/ai/fake-analyzer.ts` (deterministic, offline, reads markers like `회사: X`, `#태그`, `[투자자]`, `할 일: X`, `!실패`). Use it for E2E runs; never spend real API calls in tests.
 - Analyzers implement `NoteAnalyzer` (`src/lib/ai/analyzer.ts`). The real one (`claude-analyzer.ts`) uses `claude-opus-5-5` with structured outputs (zod schema) and server-side refusal fallbacks (`fallbacks: "default"`). Model output is never trusted directly: `normalizeProposal` in `src/lib/review.ts` drops invalid, duplicate or no-op suggestions.
 - Note review flow: save note -> `analyzeNote` (status `ready` or `failed`) -> review page `/people/[id]/notes/[noteId]/review` -> `applyReview` (only checked items) or `skipReview`. The note is always saved before analysis.
+- Profile summary: `refreshProfileSummary` (`src/lib/profile-summary.ts`, `ProfileSummarizer`) rewrites `people.summary` from all notes after a review is applied/skipped and after a note is edited or deleted. It never throws: on failure the old summary stays and `summaryError` is shown. Editing/deleting notes never changes profile values. Reviewed notes are edited at `/notes/[noteId]/edit`; unreviewed ones on the review page. Fake summarizer fails on `!요약실패`.
 
 ## Design (Notion-like)
 

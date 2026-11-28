@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { notes, people, type Note } from "@/db/schema";
 import { isIsoDate } from "./validate";
@@ -63,4 +63,47 @@ export function createNote(db: Db, personId: number, input: NoteInput): Note | u
       .returning()
       .get();
   });
+}
+
+export type NoteEdit = NoteInput & { summary: string | null };
+
+/** Reads the note edit form: date and memo as for a new note, plus an optional summary. */
+export function parseNoteEditForm(
+  formData: FormData,
+): { ok: true; data: NoteEdit } | { ok: false; errors: NoteFieldErrors } {
+  const parsed = parseNoteForm(formData);
+  if (!parsed.ok) return parsed;
+  const raw = formData.get("summary");
+  const summary = typeof raw === "string" ? raw.replace(/\r\n?/g, "\n").trim() : "";
+  return { ok: true, data: { ...parsed.data, summary: summary || null } };
+}
+
+/**
+ * Edits a reviewed note (applied or skipped). Notes still under review are
+ * edited on the review page instead. Profile values are never touched.
+ */
+export function updateNote(db: Db, personId: number, noteId: number, edit: NoteEdit): boolean {
+  const updated = db
+    .update(notes)
+    .set({ ...edit, updatedAt: sql`(datetime('now'))` })
+    .where(
+      and(
+        eq(notes.id, noteId),
+        eq(notes.personId, personId),
+        inArray(notes.analysisStatus, ["applied", "skipped"]),
+      ),
+    )
+    .returning({ id: notes.id })
+    .all();
+  return updated.length > 0;
+}
+
+/** Deletes a note in any state. Its follow-ups stay (unlinked). Profile values are never touched. */
+export function deleteNote(db: Db, personId: number, noteId: number): boolean {
+  const deleted = db
+    .delete(notes)
+    .where(and(eq(notes.id, noteId), eq(notes.personId, personId)))
+    .returning({ id: notes.id })
+    .all();
+  return deleted.length > 0;
 }

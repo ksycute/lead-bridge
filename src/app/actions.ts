@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
-import { getAnalyzer } from "@/lib/ai/analyzer";
+import { getAnalyzer, getSummarizer } from "@/lib/ai/analyzer";
 import {
   addFollowUp,
   deleteFollowUp,
@@ -11,7 +11,15 @@ import {
   parseFollowUpText,
   setFollowUpDone,
 } from "@/lib/follow-ups";
-import { createNote, parseNoteForm, type NoteFieldErrors } from "@/lib/notes";
+import {
+  createNote,
+  deleteNote,
+  parseNoteEditForm,
+  parseNoteForm,
+  updateNote,
+  type NoteFieldErrors,
+} from "@/lib/notes";
+import { refreshProfileSummary } from "@/lib/profile-summary";
 import {
   analyzeNote,
   applyReview,
@@ -146,7 +154,9 @@ export async function applyReviewAction(personId: number, noteId: number, formDa
   const db = getDb();
   const found = getNoteForReview(db, personId, noteId);
   if (found?.note.analysisStatus === "ready" && found.note.proposal) {
-    applyReview(db, noteId, parseReviewForm(formData, found.note.proposal));
+    if (applyReview(db, noteId, parseReviewForm(formData, found.note.proposal))) {
+      await refreshProfileSummary(db, personId, await getSummarizer());
+    }
   }
   revalidatePath("/", "layout");
   redirect(`/people/${personId}`);
@@ -155,9 +165,62 @@ export async function applyReviewAction(personId: number, noteId: number, formDa
 /** Closes the review without changing the profile. */
 export async function skipReviewAction(personId: number, noteId: number) {
   const db = getDb();
-  if (getNoteForReview(db, personId, noteId)) skipReview(db, noteId);
+  if (getNoteForReview(db, personId, noteId) && skipReview(db, noteId)) {
+    // The memo still counts as a record of this person.
+    await refreshProfileSummary(db, personId, await getSummarizer());
+  }
   revalidatePath(`/people/${personId}`);
   redirect(`/people/${personId}`);
+}
+
+export type NoteEditState = {
+  errors?: NoteFieldErrors;
+  values?: { metOn: string; body: string; summary: string };
+  attempt: number;
+};
+
+/** Saves an edited (already reviewed) note, then refreshes the profile summary. */
+export async function updateNoteAction(
+  personId: number,
+  noteId: number,
+  prev: NoteEditState,
+  formData: FormData,
+): Promise<NoteEditState> {
+  const parsed = parseNoteEditForm(formData);
+  if (!parsed.ok) {
+    const str = (key: string) => {
+      const v = formData.get(key);
+      return typeof v === "string" ? v : "";
+    };
+    return {
+      errors: parsed.errors,
+      values: { metOn: str("metOn"), body: str("body"), summary: str("summary") },
+      attempt: prev.attempt + 1,
+    };
+  }
+  const db = getDb();
+  if (updateNote(db, personId, noteId, parsed.data)) {
+    await refreshProfileSummary(db, personId, await getSummarizer());
+  }
+  revalidatePath(`/people/${personId}`);
+  redirect(`/people/${personId}`);
+}
+
+/** Deletes a note (any state), then refreshes the profile summary. */
+export async function deleteNoteAction(personId: number, noteId: number): Promise<void> {
+  const db = getDb();
+  if (deleteNote(db, personId, noteId)) {
+    await refreshProfileSummary(db, personId, await getSummarizer());
+  }
+  revalidatePath(`/people/${personId}`);
+  revalidatePath("/follow-ups");
+  redirect(`/people/${personId}`);
+}
+
+/** Rebuilds the AI profile summary on demand (e.g. after a failure). */
+export async function refreshSummaryAction(personId: number): Promise<void> {
+  await refreshProfileSummary(getDb(), personId, await getSummarizer());
+  revalidatePath(`/people/${personId}`);
 }
 
 export async function deletePersonAction(id: number): Promise<void> {

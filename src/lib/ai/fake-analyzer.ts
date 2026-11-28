@@ -1,4 +1,4 @@
-import type { NoteAnalyzer } from "./analyzer";
+import type { NoteAnalyzer, ProfileSummarizer } from "./analyzer";
 
 /**
  * Offline stand-in for Claude, used when LEAD_BRIDGE_FAKE_AI=1. It reads a few
@@ -38,4 +38,14 @@ export const fakeAnalyzer: NoteAnalyzer = async ({ note }) => {
     tags,
     followUps,
   };
+};
+
+/**
+ * Offline profile summary: "(가짜 프로필 요약) 기록 N개 · 최근: <latest memo>".
+ * Throws if any note contains "!요약실패".
+ */
+export const fakeSummarizer: ProfileSummarizer = async ({ person, notes }) => {
+  if (notes.some((n) => n.body.includes("!요약실패"))) throw new Error("가짜 요약기 실패 (테스트용)");
+  const latest = notes[0]?.body.replace(/\s+/g, " ").slice(0, 40) ?? "";
+  return `(가짜 프로필 요약) ${person.name} · 기록 ${notes.length}개 · 최근: ${latest}`;
 };

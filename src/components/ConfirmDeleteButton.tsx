@@ -5,11 +5,13 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type Props = {
-  name: string;
-  deleteAction: () => Promise<void>;
+  /** Shown in a browser confirm dialog before submitting. */
+  confirmMessage: string;
+  action: () => Promise<void>;
+  label?: string;
 };
 
-function SubmitButton() {
+function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
     <Button
@@ -20,20 +22,21 @@ function SubmitButton() {
       className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
     >
       <Trash2 />
-      {pending ? "삭제 중…" : "삭제"}
+      {pending ? "삭제 중…" : label}
     </Button>
   );
 }
 
-export function DeletePersonButton({ name, deleteAction }: Props) {
+/** A delete button in its own form, asking for confirmation first. */
+export function ConfirmDeleteButton({ confirmMessage, action, label = "삭제" }: Props) {
   return (
     <form
-      action={deleteAction}
+      action={action}
       onSubmit={(e) => {
-        if (!confirm(`${name}님을 삭제할까요? 되돌릴 수 없습니다.`)) e.preventDefault();
+        if (!confirm(confirmMessage)) e.preventDefault();
       }}
     >
-      <SubmitButton />
+      <SubmitButton label={label} />
     </form>
   );
 }

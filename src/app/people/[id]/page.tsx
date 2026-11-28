@@ -2,13 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Handshake, Pencil, Tag } from "lucide-react";
-import { addFollowUpAction, createNoteAction, deletePersonAction } from "@/app/actions";
+import {
+  addFollowUpAction,
+  createNoteAction,
+  deletePersonAction,
+  refreshSummaryAction,
+} from "@/app/actions";
 import { AddFollowUpForm } from "@/components/AddFollowUpForm";
-import { DeletePersonButton } from "@/components/DeletePersonButton";
+import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { FollowUpList } from "@/components/FollowUpList";
 import { NoteForm } from "@/components/NoteForm";
 import { NoteTimeline } from "@/components/NoteTimeline";
 import { PersonAvatar } from "@/components/PersonAvatar";
+import { ProfileSummary } from "@/components/ProfileSummary";
 import { PropertyRow } from "@/components/PropertyRow";
 import { RelationshipBadges, TagList } from "@/components/RelationshipBadges";
 import { PageBody, Topbar } from "@/components/Topbar";
@@ -43,9 +49,9 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
               <Pencil />
               수정
             </Link>
-            <DeletePersonButton
-              name={person.name}
-              deleteAction={deletePersonAction.bind(null, person.id)}
+            <ConfirmDeleteButton
+              confirmMessage={`${person.name}님을 삭제할까요? 기록과 할 일도 함께 삭제되며 되돌릴 수 없습니다.`}
+              action={deletePersonAction.bind(null, person.id)}
             />
           </>
         }
@@ -53,6 +59,11 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
       <PageBody>
         <PersonAvatar name={person.name} size="lg" className="mb-4" />
         <h1 className="mb-6 text-[40px] leading-tight font-bold break-words">{person.name}</h1>
+        <ProfileSummary
+          person={person}
+          hasNotes={notes.length > 0}
+          refreshAction={refreshSummaryAction.bind(null, person.id)}
+        />
 
         <div className="space-y-px">
           <PropertyRow icon={Handshake} label="관계 유형">

@@ -37,6 +37,11 @@ export const people = sqliteTable("people", {
     .$type<string[]>()
     .notNull()
     .default(sql`'[]'`),
+  /** AI summary of everything recorded about this person. */
+  summary: text("summary"),
+  summaryUpdatedAt: text("summary_updated_at"),
+  /** Why the last summary refresh failed; the previous summary is kept. */
+  summaryError: text("summary_error"),
   createdAt: text("created_at")
     .notNull()
     .default(sql`(datetime('now'))`),

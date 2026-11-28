@@ -30,6 +30,17 @@ export type AnalyzeInput = {
 /** Reads one meeting note and suggests profile updates. */
 export type NoteAnalyzer = (input: AnalyzeInput) => Promise<RawProposal>;
 
+export type SummarizeInput = {
+  person: Person;
+  /** Newest first. `summary` is the reviewed conversation summary, if any. */
+  notes: { metOn: string; body: string; summary: string | null }[];
+};
+
+/** Writes a short summary of everything recorded about a person. */
+export type ProfileSummarizer = (input: SummarizeInput) => Promise<string>;
+
+export const ProfileSummarySchema = z.object({ summary: z.string() });
+
 /** An error whose message is safe and useful to show in the UI (Korean). */
 export class AnalysisError extends Error {}
 
@@ -44,4 +55,14 @@ export async function getAnalyzer(): Promise<NoteAnalyzer> {
   }
   const { claudeAnalyzer } = await import("./claude-analyzer");
   return claudeAnalyzer;
+}
+
+/** Same switch as getAnalyzer, for profile summaries. */
+export async function getSummarizer(): Promise<ProfileSummarizer> {
+  if (process.env.LEAD_BRIDGE_FAKE_AI === "1") {
+    const { fakeSummarizer } = await import("./fake-analyzer");
+    return fakeSummarizer;
+  }
+  const { claudeSummarizer } = await import("./claude-analyzer");
+  return claudeSummarizer;
 }
