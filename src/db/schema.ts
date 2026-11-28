@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const RELATIONSHIP_TYPES = [
   "investor",
@@ -46,3 +46,26 @@ export const people = sqliteTable("people", {
 });
 
 export type Person = typeof people.$inferSelect;
+
+/** One meeting with one person. */
+export const notes = sqliteTable(
+  "notes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    personId: integer("person_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+    /** Date of the meeting, YYYY-MM-DD. */
+    metOn: text("met_on").notNull(),
+    body: text("body").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (t) => [index("notes_person_met_on_idx").on(t.personId, t.metOn)],
+);
+
+export type Note = typeof notes.$inferSelect;

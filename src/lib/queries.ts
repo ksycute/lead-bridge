@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { getDb } from "@/db/client";
+import { listNotes } from "./notes";
 import { getPerson, listPeople } from "./people";
 
 // better-sqlite3 is synchronous, so without connection() these reads would run
@@ -14,4 +15,9 @@ export async function fetchPeople() {
 export async function fetchPerson(id: number) {
   await connection();
   return getPerson(getDb(), id);
+}
+
+export async function fetchNotes(personId: number) {
+  await connection();
+  return listNotes(getDb(), personId);
 }

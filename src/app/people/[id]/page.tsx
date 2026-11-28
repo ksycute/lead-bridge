@@ -2,17 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Handshake, Pencil, Tag } from "lucide-react";
-import { deletePersonAction } from "@/app/actions";
+import { createNoteAction, deletePersonAction } from "@/app/actions";
 import { DeletePersonButton } from "@/components/DeletePersonButton";
+import { NoteForm } from "@/components/NoteForm";
+import { NoteTimeline } from "@/components/NoteTimeline";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { PropertyRow } from "@/components/PropertyRow";
 import { RelationshipBadges, TagList } from "@/components/RelationshipBadges";
 import { PageBody, Topbar } from "@/components/Topbar";
 import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { todayInSeoul } from "@/lib/notes";
 import { parseId } from "@/lib/people";
 import { PERSON_TEXT_FIELDS } from "@/lib/person-fields";
-import { fetchPerson } from "@/lib/queries";
+import { fetchNotes, fetchPerson } from "@/lib/queries";
 
 const Empty = () => <span className="px-1.5 text-sm text-muted-foreground/60">비어 있음</span>;
 
@@ -20,6 +23,7 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
   const id = parseId((await params).id);
   const person = id === null ? undefined : await fetchPerson(id);
   if (!person) notFound();
+  const notes = await fetchNotes(person.id);
 
   return (
     <>
@@ -76,7 +80,14 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
         </div>
 
         <Separator className="my-6" />
-        <p className="text-sm text-muted-foreground">기록이 여기에 쌓입니다.</p>
+
+        <section aria-labelledby="notes-heading" className="space-y-6">
+          <h2 id="notes-heading" className="text-xl font-semibold">
+            기록
+          </h2>
+          <NoteForm action={createNoteAction.bind(null, person.id)} today={todayInSeoul()} />
+          <NoteTimeline notes={notes} />
+        </section>
       </PageBody>
     </>
   );
