@@ -1,0 +1,17 @@
+import "server-only";
+import { connection } from "next/server";
+import { getDb } from "@/db/client";
+import { getPerson, listPeople } from "./people";
+
+// better-sqlite3 is synchronous, so without connection() these reads would run
+// once at build time and be frozen into the prerendered page.
+
+export async function fetchPeople() {
+  await connection();
+  return listPeople(getDb());
+}
+
+export async function fetchPerson(id: number) {
+  await connection();
+  return getPerson(getDb(), id);
+}
