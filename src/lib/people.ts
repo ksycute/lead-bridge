@@ -6,6 +6,7 @@ import {
   type Person,
   type RelationshipType,
 } from "@/db/schema";
+import { EMAIL_RE, isIsoDate } from "./validate";
 
 export type PersonInput = {
   name: string;
@@ -41,8 +42,6 @@ export function parseTags(raw: string): string[] {
   return [...seen];
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Reads and validates the person form. */
 export function parsePersonForm(formData: FormData): ParseResult {
@@ -55,7 +54,7 @@ export function parsePersonForm(formData: FormData): ParseResult {
   if (email && !EMAIL_RE.test(email)) errors.email = "이메일 형식이 아닙니다.";
 
   const firstMetDate = optionalText(formData.get("firstMetDate"));
-  if (firstMetDate && !DATE_RE.test(firstMetDate)) {
+  if (firstMetDate && !isIsoDate(firstMetDate)) {
     errors.firstMetDate = "날짜 형식이 아닙니다.";
   }
 

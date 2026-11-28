@@ -49,7 +49,7 @@ export function NoteForm({ action, today }: Props) {
           {errors.body && <p>{errors.body}</p>}
         </div>
         <Button type="submit" size="sm" disabled={pending} className="ml-auto">
-          {pending ? "저장 중…" : "기록 추가"}
+          {pending ? "AI 분석 중…" : "기록 추가"}
         </Button>
       </div>
     </form>

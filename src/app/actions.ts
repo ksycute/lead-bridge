@@ -3,7 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
+import { getAnalyzer } from "@/lib/ai/analyzer";
 import { createNote, parseNoteForm, type NoteFieldErrors } from "@/lib/notes";
+import {
+  analyzeNote,
+  applyReview,
+  getNoteForReview,
+  parseReviewForm,
+  skipReview,
+  updateNoteBody,
+} from "@/lib/review";
 import {
   createPerson,
   deletePerson,
@@ -89,10 +98,59 @@ export async function createNoteAction(
       attempt: prev.attempt + 1,
     };
   }
-  const note = createNote(getDb(), personId, parsed.data);
+  const db = getDb();
+  const note = createNote(db, personId, parsed.data);
   if (!note) redirect("/");
+  // The note is saved before analysis, so a failed analysis never loses it.
+  await analyzeNote(db, note.id, await getAnalyzer());
   revalidatePath(`/people/${personId}`);
+  redirect(reviewPath(personId, note.id));
+}
+
+function reviewPath(personId: number, noteId: number) {
+  return `/people/${personId}/notes/${noteId}/review`;
+}
+
+export type ReanalyzeState = { error?: string; attempt: number };
+
+/** Saves an edited memo and runs the AI analysis again. */
+export async function reanalyzeNoteAction(
+  personId: number,
+  noteId: number,
+  prev: ReanalyzeState,
+  formData: FormData,
+): Promise<ReanalyzeState> {
+  const db = getDb();
+  if (!getNoteForReview(db, personId, noteId)) redirect(`/people/${personId}`);
+  const raw = formData.get("body");
+  const body = typeof raw === "string" ? raw.replace(/\r\n?/g, "\n").trim() : "";
+  if (!body) return { error: "기록 내용을 입력해 주세요.", attempt: prev.attempt + 1 };
+  if (!updateNoteBody(db, noteId, body)) {
+    return { error: "이미 검토를 마친 기록은 다시 분석할 수 없습니다.", attempt: prev.attempt + 1 };
+  }
+  await analyzeNote(db, noteId, await getAnalyzer());
+  revalidatePath(`/people/${personId}`);
+  revalidatePath(reviewPath(personId, noteId));
   return { attempt: prev.attempt + 1 };
+}
+
+/** Applies the approved suggestions to the profile. */
+export async function applyReviewAction(personId: number, noteId: number, formData: FormData) {
+  const db = getDb();
+  const found = getNoteForReview(db, personId, noteId);
+  if (found?.note.analysisStatus === "ready" && found.note.proposal) {
+    applyReview(db, noteId, parseReviewForm(formData, found.note.proposal));
+  }
+  revalidatePath("/", "layout");
+  redirect(`/people/${personId}`);
+}
+
+/** Closes the review without changing the profile. */
+export async function skipReviewAction(personId: number, noteId: number) {
+  const db = getDb();
+  if (getNoteForReview(db, personId, noteId)) skipReview(db, noteId);
+  revalidatePath(`/people/${personId}`);
+  redirect(`/people/${personId}`);
 }
 
 export async function deletePersonAction(id: number): Promise<void> {

@@ -47,6 +47,40 @@ export const people = sqliteTable("people", {
 
 export type Person = typeof people.$inferSelect;
 
+/** Fixed text fields of a person that AI may propose changes to. */
+export const PROPOSABLE_FIELDS = [
+  "company",
+  "title",
+  "phone",
+  "email",
+  "firstMetPlace",
+  "firstMetDate",
+] as const;
+
+export type ProposableField = (typeof PROPOSABLE_FIELDS)[number];
+
+/**
+ * AI suggestions for one note, already cleaned against the person's current
+ * profile (only real changes, valid formats, no duplicates).
+ */
+export type Proposal = {
+  summary: string;
+  fieldChanges: { field: ProposableField; value: string; reason: string }[];
+  relationshipTypes: RelationshipType[];
+  tags: string[];
+};
+
+/**
+ * - pending: saved, analysis not finished
+ * - ready: proposal waiting for review
+ * - failed: analysis errored; can be retried
+ * - applied: reviewed and applied to the profile
+ * - skipped: not analyzed / review dismissed
+ */
+export const ANALYSIS_STATUSES = ["pending", "ready", "failed", "applied", "skipped"] as const;
+
+export type AnalysisStatus = (typeof ANALYSIS_STATUSES)[number];
+
 /** One meeting with one person. */
 export const notes = sqliteTable(
   "notes",
@@ -58,6 +92,19 @@ export const notes = sqliteTable(
     /** Date of the meeting, YYYY-MM-DD. */
     metOn: text("met_on").notNull(),
     body: text("body").notNull(),
+    /** AI summary of the conversation, set when the review is applied. */
+    summary: text("summary"),
+    /**
+     * Where the note is in the AI review flow. Notes written before AI analysis
+     * existed default to "skipped".
+     */
+    analysisStatus: text("analysis_status", { enum: ANALYSIS_STATUSES })
+      .notNull()
+      .default("skipped"),
+    /** AI suggestions waiting for review (status "ready"). */
+    proposal: text("proposal", { mode: "json" }).$type<Proposal>(),
+    /** Why the last analysis failed (status "failed"). */
+    analysisError: text("analysis_error"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(datetime('now'))`),

@@ -86,7 +86,7 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
             기록
           </h2>
           <NoteForm action={createNoteAction.bind(null, person.id)} today={todayInSeoul()} />
-          <NoteTimeline notes={notes} />
+          <NoteTimeline notes={notes} personId={person.id} />
         </section>
       </PageBody>
     </>

@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { notes, people, type Note } from "@/db/schema";
+import { isIsoDate } from "./validate";
 
 export type NoteInput = { metOn: string; body: string };
 
@@ -9,13 +10,6 @@ export type NoteFieldErrors = Partial<Record<keyof NoteInput, string>>;
 export type NoteParseResult =
   | { ok: true; data: NoteInput }
   | { ok: false; errors: NoteFieldErrors };
-
-/** True for a real calendar date written as YYYY-MM-DD. */
-function isIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const d = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
-}
 
 export function parseNoteForm(formData: FormData): NoteParseResult {
   const rawDate = formData.get("metOn");
@@ -65,7 +59,7 @@ export function createNote(db: Db, personId: number, input: NoteInput): Note | u
     if (!exists) return undefined;
     return tx
       .insert(notes)
-      .values({ personId, ...input })
+      .values({ personId, ...input, analysisStatus: "pending" })
       .returning()
       .get();
   });

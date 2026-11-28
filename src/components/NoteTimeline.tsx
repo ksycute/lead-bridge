@@ -1,8 +1,37 @@
+import Link from "next/link";
+import { AlertCircle, Sparkles } from "lucide-react";
 import type { Note } from "@/db/schema";
 import { formatMetOn } from "@/lib/notes";
 
+function ReviewBadge({ note, personId }: { note: Note; personId: number }) {
+  const href = `/people/${personId}/notes/${note.id}/review`;
+  if (note.analysisStatus === "ready") {
+    return (
+      <Link
+        href={href}
+        className="inline-flex h-5 items-center gap-1 rounded-[3px] bg-[#d3e5ef] px-1.5 text-xs text-[#183347] hover:opacity-80"
+      >
+        <Sparkles className="size-3" />
+        검토 필요
+      </Link>
+    );
+  }
+  if (note.analysisStatus === "failed" || note.analysisStatus === "pending") {
+    return (
+      <Link
+        href={href}
+        className="inline-flex h-5 items-center gap-1 rounded-[3px] bg-[#ffe2dd] px-1.5 text-xs text-[#5d1715] hover:opacity-80"
+      >
+        <AlertCircle className="size-3" />
+        {note.analysisStatus === "failed" ? "분석 실패 · 다시 시도" : "분석 대기"}
+      </Link>
+    );
+  }
+  return null;
+}
+
 /** Notes newest first, each as a dated block on a vertical line. */
-export function NoteTimeline({ notes }: { notes: Note[] }) {
+export function NoteTimeline({ notes, personId }: { notes: Note[]; personId: number }) {
   if (notes.length === 0) {
     return (
       <p className="py-6 text-center text-sm text-muted-foreground">
@@ -16,10 +45,25 @@ export function NoteTimeline({ notes }: { notes: Note[] }) {
       {notes.map((note) => (
         <li key={note.id} className="relative pb-8 pl-6 last:pb-2">
           <span className="absolute top-[7px] -left-[4.5px] size-2 rounded-full bg-[#c7c6c4]" />
-          <time dateTime={note.metOn} className="text-sm font-semibold">
-            {formatMetOn(note.metOn)}
-          </time>
-          <p className="mt-1.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap">
+          <div className="flex flex-wrap items-center gap-2">
+            <time dateTime={note.metOn} className="text-sm font-semibold">
+              {formatMetOn(note.metOn)}
+            </time>
+            <ReviewBadge note={note} personId={personId} />
+          </div>
+          {note.summary && (
+            <p className="mt-2 rounded-md bg-[#f7f7f5] px-3 py-2 text-[15px] leading-relaxed">
+              <Sparkles className="mr-1.5 inline size-3.5 -translate-y-px text-muted-foreground" />
+              {note.summary}
+            </p>
+          )}
+          <p
+            className={
+              note.summary
+                ? "mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-muted-foreground"
+                : "mt-1.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap"
+            }
+          >
             {note.body}
           </p>
         </li>
