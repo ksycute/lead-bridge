@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Plus, Users } from "lucide-react";
+import { LayoutGrid, Plus, Users } from "lucide-react";
 import { fetchPeople } from "@/lib/queries";
 import { PersonAvatar } from "./PersonAvatar";
 import { SidebarLink, SidebarLinkView } from "./SidebarLink";
@@ -24,8 +24,9 @@ async function SidebarPeople() {
 }
 
 const NAV = [
-  { href: "/", label: "사람", icon: Users },
-  { href: "/people/new", label: "새 사람", icon: Plus },
+  { href: "/", label: "사람", icon: Users, exact: true },
+  { href: "/groups", label: "그룹", icon: LayoutGrid, exact: false },
+  { href: "/people/new", label: "새 사람", icon: Plus, exact: true },
 ];
 
 export function Sidebar() {
@@ -39,7 +40,7 @@ export function Sidebar() {
       </div>
 
       <nav className="space-y-px px-1.5 py-1">
-        {NAV.map(({ href, label, icon: Icon }) => (
+        {NAV.map(({ href, label, icon: Icon, exact }) => (
           <Suspense
             key={href}
             fallback={
@@ -49,7 +50,7 @@ export function Sidebar() {
               </SidebarLinkView>
             }
           >
-            <SidebarLink href={href} exact>
+            <SidebarLink href={href} exact={exact}>
               <Icon className="size-4" />
               {label}
             </SidebarLink>
