@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { Handshake, Tag } from "lucide-react";
 import type { PersonFormState } from "@/app/actions";
-import {
-  RELATIONSHIP_LABELS,
-  RELATIONSHIP_TYPES,
-  type Person,
-} from "@/db/schema";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { PropertyRow } from "@/components/PropertyRow";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { RELATIONSHIP_LABELS, RELATIONSHIP_TYPES, type Person } from "@/db/schema";
+import { NOTION_COLORS_PEER_CHECKED, RELATIONSHIP_COLORS } from "@/lib/notion-colors";
+import { PERSON_TEXT_FIELDS } from "@/lib/person-fields";
+import { cn } from "@/lib/utils";
 
 type Props = {
   action: (prev: PersonFormState, formData: FormData) => Promise<PersonFormState>;
@@ -16,15 +21,14 @@ type Props = {
   cancelHref: string;
 };
 
-const TEXT_FIELDS = [
-  { name: "name", label: "이름", required: true, type: "text" },
-  { name: "company", label: "회사", type: "text" },
-  { name: "title", label: "직함", type: "text" },
-  { name: "phone", label: "전화", type: "tel" },
-  { name: "email", label: "이메일", type: "email" },
-  { name: "firstMetPlace", label: "처음 만난 곳", type: "text" },
-  { name: "firstMetDate", label: "처음 만난 날", type: "date" },
-] as const;
+/** Borderless until hovered or focused, like a Notion property value. */
+const propertyInput =
+  "h-[34px] rounded-[4px] border-transparent bg-transparent px-1.5 shadow-none hover:bg-accent focus-visible:border-transparent focus-visible:bg-background focus-visible:ring-0 focus-visible:shadow-[0_0_0_1px_rgb(35_131_226/0.57),0_0_0_3px_rgb(35_131_226/0.2)] md:text-sm";
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return <p className="mt-0.5 mb-1 ml-[164px] text-xs text-destructive">{message}</p>;
+}
 
 export function PersonForm({ action, person, submitLabel, cancelHref }: Props) {
   const [state, formAction, pending] = useActionState(action, { attempt: 0 });
@@ -41,67 +45,88 @@ export function PersonForm({ action, person, submitLabel, cancelHref }: Props) {
 
   return (
     // Remount on each failed attempt so inputs show what the user typed.
-    <form key={state.attempt} action={formAction} className="space-y-5" noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {TEXT_FIELDS.map((field) => (
-          <label key={field.name} className="block">
-            <span className="text-sm font-medium text-slate-700">
-              {field.label}
-              {"required" in field && <span className="text-red-600"> *</span>}
-            </span>
-            <input
-              name={field.name}
-              type={field.type}
-              defaultValue={initialText(field.name)}
-              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2"
-            />
-            {errors[field.name] && (
-              <span className="mt-1 block text-sm text-red-600">{errors[field.name]}</span>
-            )}
-          </label>
+    <form key={state.attempt} action={formAction} noValidate>
+      <PersonAvatar name={initialText("name") || "?"} size="lg" className="mb-4" />
+      <input
+        name="name"
+        type="text"
+        aria-label="이름"
+        placeholder="이름"
+        autoFocus={!person}
+        defaultValue={initialText("name")}
+        aria-invalid={errors.name ? true : undefined}
+        className="mb-1 w-full bg-transparent text-[40px] leading-tight font-bold outline-none placeholder:text-[#e1e1e0]"
+      />
+      {errors.name ? (
+        <p className="mb-4 text-sm text-destructive">{errors.name}</p>
+      ) : (
+        <div className="mb-5" />
+      )}
+
+      <div className="space-y-px">
+        <PropertyRow icon={Handshake} label="관계 유형">
+          <div className="flex flex-wrap gap-1.5 px-1.5 py-1">
+            {RELATIONSHIP_TYPES.map((type) => (
+              <label key={type} className="cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="relationshipTypes"
+                  value={type}
+                  defaultChecked={initialTypes.includes(type)}
+                  className="peer sr-only"
+                />
+                <span
+                  className={cn(
+                    "inline-flex h-6 items-center rounded-[3px] border border-dashed border-input px-2 text-[13px] text-muted-foreground transition-colors select-none hover:bg-accent",
+                    "peer-checked:border-transparent peer-checked:hover:opacity-80",
+                    "peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50",
+                    NOTION_COLORS_PEER_CHECKED[RELATIONSHIP_COLORS[type]],
+                  )}
+                >
+                  {RELATIONSHIP_LABELS[type]}
+                </span>
+              </label>
+            ))}
+          </div>
+        </PropertyRow>
+        <FieldError message={errors.relationshipTypes} />
+
+        {PERSON_TEXT_FIELDS.map((field) => (
+          <div key={field.name}>
+            <PropertyRow icon={field.icon} label={field.label} htmlFor={`field-${field.name}`}>
+              <Input
+                id={`field-${field.name}`}
+                name={field.name}
+                type={field.type}
+                placeholder="비어 있음"
+                defaultValue={initialText(field.name)}
+                aria-invalid={errors[field.name] ? true : undefined}
+                className={propertyInput}
+              />
+            </PropertyRow>
+            <FieldError message={errors[field.name]} />
+          </div>
         ))}
+
+        <PropertyRow icon={Tag} label="태그" htmlFor="field-tags">
+          <Input
+            id="field-tags"
+            name="tags"
+            type="text"
+            placeholder="쉼표로 구분 (예: 골프, 반도체, 술 안 마심)"
+            defaultValue={initialText("tags")}
+            className={propertyInput}
+          />
+        </PropertyRow>
       </div>
 
-      <fieldset>
-        <legend className="text-sm font-medium text-slate-700">관계 유형 (여러 개 선택 가능)</legend>
-        <div className="mt-2 flex flex-wrap gap-4">
-          {RELATIONSHIP_TYPES.map((type) => (
-            <label key={type} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                name="relationshipTypes"
-                value={type}
-                defaultChecked={initialTypes.includes(type)}
-              />
-              {RELATIONSHIP_LABELS[type]}
-            </label>
-          ))}
-        </div>
-        {errors.relationshipTypes && (
-          <span className="mt-1 block text-sm text-red-600">{errors.relationshipTypes}</span>
-        )}
-      </fieldset>
+      <Separator className="my-6" />
 
-      <label className="block">
-        <span className="text-sm font-medium text-slate-700">태그 (쉼표로 구분)</span>
-        <input
-          name="tags"
-          type="text"
-          placeholder="예: 골프, 반도체, 술 안 마심"
-          defaultValue={initialText("tags")}
-          className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2"
-        />
-      </label>
-
-      <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-slate-900 px-4 py-2 text-white hover:bg-slate-700 disabled:opacity-50"
-        >
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending}>
           {pending ? "저장 중…" : submitLabel}
-        </button>
-        <Link href={cancelHref} className="rounded-md px-4 py-2 text-slate-600 hover:bg-slate-100">
+        </Button>
+        <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
           취소
         </Link>
       </div>

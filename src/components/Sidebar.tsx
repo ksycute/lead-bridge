@@ -1,0 +1,68 @@
+import { Suspense } from "react";
+import { Plus, Users } from "lucide-react";
+import { fetchPeople } from "@/lib/queries";
+import { PersonAvatar } from "./PersonAvatar";
+import { SidebarLink, SidebarLinkView } from "./SidebarLink";
+
+async function SidebarPeople() {
+  const people = await fetchPeople();
+  if (people.length === 0) {
+    return <p className="px-3 py-1 text-xs text-muted-foreground">아직 아무도 없어요</p>;
+  }
+  return (
+    <ul className="space-y-px">
+      {people.map((person) => (
+        <li key={person.id}>
+          <SidebarLink href={`/people/${person.id}`}>
+            <PersonAvatar name={person.name} />
+            <span className="truncate">{person.name}</span>
+          </SidebarLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const NAV = [
+  { href: "/", label: "사람", icon: Users },
+  { href: "/people/new", label: "새 사람", icon: Plus },
+];
+
+export function Sidebar() {
+  return (
+    <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sm text-sidebar-foreground">
+      <div className="flex h-11 items-center gap-2 px-3">
+        <span className="inline-flex size-5 items-center justify-center rounded-[4px] bg-foreground text-[11px] font-bold text-background">
+          L
+        </span>
+        <span className="font-semibold text-sidebar-accent-foreground">Lead Bridge</span>
+      </div>
+
+      <nav className="space-y-px px-1.5 py-1">
+        {NAV.map(({ href, label, icon: Icon }) => (
+          <Suspense
+            key={href}
+            fallback={
+              <SidebarLinkView href={href}>
+                <Icon className="size-4" />
+                {label}
+              </SidebarLinkView>
+            }
+          >
+            <SidebarLink href={href} exact>
+              <Icon className="size-4" />
+              {label}
+            </SidebarLink>
+          </Suspense>
+        ))}
+      </nav>
+
+      <div className="mt-3 flex-1 overflow-y-auto px-1.5 pb-4">
+        <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">사람</p>
+        <Suspense fallback={<p className="px-3 py-1 text-xs text-muted-foreground">불러오는 중…</p>}>
+          <SidebarPeople />
+        </Suspense>
+      </div>
+    </aside>
+  );
+}

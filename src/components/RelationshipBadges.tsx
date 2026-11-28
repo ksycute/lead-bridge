@@ -1,15 +1,32 @@
+import { cn } from "@/lib/utils";
 import { RELATIONSHIP_LABELS, type RelationshipType } from "@/db/schema";
+import {
+  colorFor,
+  NOTION_COLORS,
+  RELATIONSHIP_COLORS,
+  type NotionColor,
+} from "@/lib/notion-colors";
+
+export function Pill({ color, children }: { color: NotionColor; children: React.ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-5 items-center rounded-[3px] px-1.5 text-[13px] leading-none whitespace-nowrap",
+        NOTION_COLORS[color],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
 
 export function RelationshipBadges({ types }: { types: RelationshipType[] }) {
   return (
     <>
       {types.map((type) => (
-        <span
-          key={type}
-          className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700"
-        >
+        <Pill key={type} color={RELATIONSHIP_COLORS[type]}>
           {RELATIONSHIP_LABELS[type]}
-        </span>
+        </Pill>
       ))}
     </>
   );
@@ -19,9 +36,9 @@ export function TagList({ tags }: { tags: string[] }) {
   return (
     <>
       {tags.map((tag) => (
-        <span key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-          #{tag}
-        </span>
+        <Pill key={tag} color={colorFor(tag)}>
+          {tag}
+        </Pill>
       ))}
     </>
   );

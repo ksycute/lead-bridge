@@ -16,8 +16,16 @@ Personal, single-user web app for recording the people I meet and getting AI hel
 - All app data (SQLite DB, later recordings) lives in `data/` (git-ignored). `LEAD_BRIDGE_DATA_DIR` overrides it; use a temp dir for manual/E2E testing so real data isn't touched.
 - `cacheComponents` is on. better-sqlite3 is synchronous, so page reads go through `src/lib/queries.ts`, which calls `connection()` first; otherwise reads would be frozen at build time. Wrap data-reading components in `<Suspense>`.
 - Domain logic lives in `src/lib/*` as plain functions that take a `Db`, so tests use `openDb(":memory:")`. Server actions in `src/app/actions.ts` stay thin.
-- Forms must work without client JS (progressive enhancement), which also lets them be tested over plain HTTP.
+- Mutations use plain `<form action={serverAction}>` (not onClick handlers), so they can be exercised over plain HTTP by copying the form's hidden `$ACTION_*` fields. Because pages are partially prerendered, a POST that re-renders (e.g. validation errors) streams only action state, not form HTML: assert on the state payload, not on input attributes.
+- Any client component reading the URL (`usePathname`, `useSearchParams`) must sit inside `<Suspense>`, or the build fails.
 - UI text is Korean.
+
+## Design (Notion-like)
+
+- shadcn/ui (`base-nova` preset, Base UI primitives) + Tailwind v4. Theme tokens in `src/app/globals.css` use Notion's light palette (text `#37352f`, sidebar `#f7f7f5`, accent blue `#2383e2`) and the system font stack.
+- Layout: left `Sidebar` (nav + people tree) and per-page `Topbar` (breadcrumb + actions) and `PageBody` (centered, max 900px). Pages start with a big icon and a 40px title.
+- Select-style values are Notion color pills: `Pill`, `RelationshipBadges`, `TagList`; colors live in `src/lib/notion-colors.ts`. Tailwind only sees literal class strings, so add new color variants there as full strings, never build them by concatenation.
+- Person properties render as `PropertyRow` (icon + label + value); edit forms use borderless inputs that show a background on hover/focus.
 
 ## Git
 
