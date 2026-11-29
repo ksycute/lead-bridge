@@ -19,6 +19,18 @@ export const RELATIONSHIP_LABELS: Record<RelationshipType, string> = {
   other: "기타",
 };
 
+/** AI pre-meeting briefing for one person. */
+export type Briefing = {
+  /** 3-5 short lines: who this person is. */
+  keyFacts: string[];
+  /** What happened the last time we met. */
+  lastMeeting: string;
+  /** Unfinished promises and conversations to pick up. */
+  openThreads: string[];
+  /** Topics and questions worth raising this time. */
+  talkingPoints: string[];
+};
+
 export const people = sqliteTable("people", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
@@ -42,6 +54,12 @@ export const people = sqliteTable("people", {
   summaryUpdatedAt: text("summary_updated_at"),
   /** Why the last summary refresh failed; the previous summary is kept. */
   summaryError: text("summary_error"),
+  /** Latest pre-meeting briefing (see Briefing), when it was made, and from what input. */
+  briefing: text("briefing", { mode: "json" }).$type<Briefing>(),
+  briefingAt: text("briefing_at"),
+  /** Hash of the records the briefing was made from; a different hash means it's out of date. */
+  briefingHash: text("briefing_hash"),
+  briefingError: text("briefing_error"),
   createdAt: text("created_at")
     .notNull()
     .default(sql`(datetime('now'))`),

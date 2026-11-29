@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   PROPOSABLE_FIELDS,
   RELATIONSHIP_TYPES,
+  type Briefing,
   type Person,
 } from "@/db/schema";
 
@@ -41,6 +42,26 @@ export type ProfileSummarizer = (input: SummarizeInput) => Promise<string>;
 
 export const ProfileSummarySchema = z.object({ summary: z.string() });
 
+export type BriefInput = {
+  person: Person;
+  /** Newest first. */
+  notes: { metOn: string; body: string; summary: string | null }[];
+  /** Open follow-ups, oldest first. */
+  followUps: string[];
+  /** Today in Korea (YYYY-MM-DD), so the model can reason about elapsed time. */
+  today: string;
+};
+
+/** Writes a pre-meeting briefing about a person. */
+export type Briefer = (input: BriefInput) => Promise<Briefing>;
+
+export const BriefingSchema = z.object({
+  keyFacts: z.array(z.string()),
+  lastMeeting: z.string(),
+  openThreads: z.array(z.string()),
+  talkingPoints: z.array(z.string()),
+});
+
 /** An error whose message is safe and useful to show in the UI (Korean). */
 export class AnalysisError extends Error {}
 
@@ -65,4 +86,14 @@ export async function getSummarizer(): Promise<ProfileSummarizer> {
   }
   const { claudeSummarizer } = await import("./claude-analyzer");
   return claudeSummarizer;
+}
+
+/** Same switch as getAnalyzer, for pre-meeting briefings. */
+export async function getBriefer(): Promise<Briefer> {
+  if (process.env.LEAD_BRIDGE_FAKE_AI === "1") {
+    const { fakeBriefer } = await import("./fake-analyzer");
+    return fakeBriefer;
+  }
+  const { claudeBriefer } = await import("./claude-analyzer");
+  return claudeBriefer;
 }

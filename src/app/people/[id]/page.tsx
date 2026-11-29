@@ -6,10 +6,12 @@ import {
   addFollowUpAction,
   createNoteAction,
   deletePersonAction,
+  prepareBriefingAction,
   refreshSummaryAction,
   uploadAudioNoteAction,
 } from "@/app/actions";
 import { AddFollowUpForm } from "@/components/AddFollowUpForm";
+import { BriefingButton } from "@/components/BriefingButton";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { FollowUpList } from "@/components/FollowUpList";
 import { NoteComposer } from "@/components/NoteComposer";
@@ -43,6 +45,7 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
         crumbs={[{ label: "사람", href: "/" }, { label: person.name }]}
         actions={
           <>
+            <BriefingButton action={prepareBriefingAction.bind(null, person.id)} label="미팅 준비" />
             <Link
               href={`/people/${person.id}/edit`}
               className={buttonVariants({ variant: "ghost", size: "sm" })}

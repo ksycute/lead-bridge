@@ -1,4 +1,4 @@
-import type { NoteAnalyzer, ProfileSummarizer } from "./analyzer";
+import type { Briefer, NoteAnalyzer, ProfileSummarizer } from "./analyzer";
 
 /**
  * Offline stand-in for Claude, used when LEAD_BRIDGE_FAKE_AI=1. It reads a few
@@ -48,4 +48,22 @@ export const fakeSummarizer: ProfileSummarizer = async ({ person, notes }) => {
   if (notes.some((n) => n.body.includes("!요약실패"))) throw new Error("가짜 요약기 실패 (테스트용)");
   const latest = notes[0]?.body.replace(/\s+/g, " ").slice(0, 40) ?? "";
   return `(가짜 프로필 요약) ${person.name} · 기록 ${notes.length}개 · 최근: ${latest}`;
+};
+
+/**
+ * Offline briefing built straight from the records. Throws if any note
+ * contains "!브리핑실패".
+ */
+export const fakeBriefer: Briefer = async ({ person, notes, followUps, today }) => {
+  if (notes.some((n) => n.body.includes("!브리핑실패"))) throw new Error("가짜 브리핑 실패 (테스트용)");
+  const latest = notes[0];
+  return {
+    keyFacts: [
+      `(가짜 브리핑) ${person.name}${person.company ? ` · ${person.company}` : ""}`,
+      `기록 ${notes.length}개 · 오늘 ${today}`,
+    ],
+    lastMeeting: `${latest.metOn}: ${(latest.summary ?? latest.body).replace(/\s+/g, " ").slice(0, 60)}`,
+    openThreads: followUps.map((f) => `챙길 일: ${f}`),
+    talkingPoints: [`(가짜 질문) ${person.name}님, 그동안 어떻게 지내셨어요?`],
+  };
 };

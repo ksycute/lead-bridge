@@ -18,6 +18,10 @@ function person(name: string, relationshipTypes: RelationshipType[]): Person {
     summary: null,
     summaryUpdatedAt: null,
     summaryError: null,
+    briefing: null,
+    briefingAt: null,
+    briefingHash: null,
+    briefingError: null,
     createdAt: "",
     updatedAt: "",
   };

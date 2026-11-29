@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { getDb } from "@/db/client";
 import { listAllFollowUps, listFollowUps } from "./follow-ups";
+import { isBriefingStale } from "./briefing";
 import { getKeywords, getSttService } from "./keywords";
 import { listNotes } from "./notes";
 import { getPerson, listPeople } from "./people";
@@ -68,4 +69,18 @@ export async function fetchRecordings() {
 export async function fetchComparisons(noteId?: number) {
   await connection();
   return listComparisons(getDb(), noteId);
+}
+
+/** Everything the briefing page shows: the person, their briefing state and open follow-ups. */
+export async function fetchBriefingView(personId: number) {
+  await connection();
+  const db = getDb();
+  const person = getPerson(db, personId);
+  if (!person) return undefined;
+  return {
+    person,
+    hasNotes: listNotes(db, personId).length > 0,
+    stale: isBriefingStale(db, person),
+    followUps: listFollowUps(db, personId),
+  };
 }

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import type { SttVerdict } from "@/db/schema";
-import { getAnalyzer, getSummarizer } from "@/lib/ai/analyzer";
+import { getAnalyzer, getBriefer, getSummarizer } from "@/lib/ai/analyzer";
+import { prepareBriefing } from "@/lib/briefing";
 import { getTranscriber } from "@/lib/ai/transcriber";
 import { checkAudioUpload, removeRecordings, saveRecording } from "@/lib/audio";
 import { getKeywords, getSttService, parseKeywords, setKeywords, setSttService } from "@/lib/keywords";
@@ -265,7 +266,7 @@ export async function setFollowUpDoneAction(id: number, done: boolean): Promise<
   const followUp = getFollowUp(db, id);
   if (!followUp) return;
   setFollowUpDone(db, id, done);
-  revalidatePath(`/people/${followUp.personId}`);
+  revalidatePath(`/people/${followUp.personId}`, "layout");
   revalidatePath("/follow-ups");
 }
 
@@ -274,7 +275,7 @@ export async function deleteFollowUpAction(id: number): Promise<void> {
   const followUp = getFollowUp(db, id);
   if (!followUp) return;
   deleteFollowUp(db, id);
-  revalidatePath(`/people/${followUp.personId}`);
+  revalidatePath(`/people/${followUp.personId}`, "layout");
   revalidatePath("/follow-ups");
 }
 
@@ -357,4 +358,17 @@ export async function compareRecordingAction(noteId: number): Promise<void> {
 export async function setVerdictAction(comparisonId: number, verdict: SttVerdict | null): Promise<void> {
   setVerdict(getDb(), comparisonId, verdict);
   revalidatePath("/settings/compare");
+}
+
+/** "미팅 준비": makes a briefing if there's no up-to-date one, then opens it. */
+export async function prepareBriefingAction(personId: number): Promise<void> {
+  const result = await prepareBriefing(getDb(), personId, await getBriefer());
+  if (result === "no-person") redirect("/");
+  redirect(`/people/${personId}/briefing`);
+}
+
+/** Remakes the briefing even if the records haven't changed. */
+export async function remakeBriefingAction(personId: number): Promise<void> {
+  await prepareBriefing(getDb(), personId, await getBriefer(), { force: true });
+  revalidatePath(`/people/${personId}/briefing`);
 }
