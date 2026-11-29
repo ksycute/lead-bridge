@@ -1,4 +1,4 @@
-import type { Briefer, Grouper, NoteAnalyzer, ProfileSummarizer, RawGroups } from "./analyzer";
+import type { Briefer, CardReader, Grouper, NoteAnalyzer, ProfileSummarizer, RawGroups } from "./analyzer";
 
 /**
  * Offline stand-in for Claude, used when LEAD_BRIDGE_FAKE_AI=1. It reads a few
@@ -92,4 +92,19 @@ export const fakeGrouper: Grouper = async (people) => {
   }));
   interest.push({ name: "빈 그룹", reason: "아무도 없음", memberIds: [] });
   return { industry, interest };
+};
+
+/**
+ * Offline card reader: the uploaded file name carries the card's contents,
+ * "이름_회사_직함_전화_이메일_기타1_기타2.png" (empty parts allowed).
+ * "명함아님" in the name -> not a card; "!명함실패" -> throws.
+ */
+export const fakeCardReader: CardReader = async ({ fileName }) => {
+  const stem = fileName.replace(/\.[^.]+$/, "");
+  if (stem.includes("!명함실패")) throw new Error("가짜 명함 판독 실패 (테스트용)");
+  if (stem.includes("명함아님")) {
+    return { isBusinessCard: false, name: "", company: "", title: "", phone: "", email: "", details: [] };
+  }
+  const [name = "", company = "", title = "", phone = "", email = "", ...details] = stem.split("_");
+  return { isBusinessCard: true, name, company, title, phone, email, details };
 };

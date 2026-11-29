@@ -4,7 +4,24 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import type { SttVerdict } from "@/db/schema";
-import { getAnalyzer, getBriefer, getGrouper, getSummarizer } from "@/lib/ai/analyzer";
+import {
+  AnalysisError,
+  getAnalyzer,
+  getBriefer,
+  getCardReader,
+  getGrouper,
+  getSummarizer,
+} from "@/lib/ai/analyzer";
+import {
+  cardExists,
+  checkCardUpload,
+  findPossibleDuplicates,
+  normalizeCard,
+  prepareCardImage,
+  removeCardImage,
+  saveCardImage,
+  type CardFields,
+} from "@/lib/cards";
 import { rebuildAiGroups } from "@/lib/ai-groups";
 import { prepareBriefing } from "@/lib/briefing";
 import { getTranscriber } from "@/lib/ai/transcriber";
@@ -45,6 +62,7 @@ import {
 import {
   createPerson,
   deletePerson,
+  getPerson,
   parsePersonForm,
   updatePerson,
   type FieldErrors,
@@ -81,9 +99,51 @@ export async function createPersonAction(
   if (!parsed.ok) {
     return { errors: parsed.errors, values: echo(formData), attempt: prev.attempt + 1 };
   }
-  const person = createPerson(getDb(), parsed.data);
-  revalidatePath("/");
+  const data = { ...parsed.data };
+  // Only attach a card photo that was really saved by the card scanner.
+  if (data.cardImage && !(await cardExists(data.cardImage))) delete data.cardImage;
+  const person = createPerson(getDb(), data);
+  revalidatePath("/", "layout");
   redirect(`/people/${person.id}`);
+}
+
+export type CardScanState = {
+  attempt: number;
+  error?: string;
+  /** Prefill for the new-person form, plus the saved card photo. */
+  card?: CardFields & { image: string };
+  duplicates?: { id: number; name: string; company: string | null }[];
+};
+
+/** Reads an uploaded business card photo and returns values to prefill the new-person form. */
+export async function scanCardAction(prev: CardScanState, formData: FormData): Promise<CardScanState> {
+  const attempt = prev.attempt + 1;
+  const file = formData.get("card");
+  const check = checkCardUpload(file);
+  if (!check.ok) return { attempt, error: check.error };
+
+  let jpeg: Buffer;
+  try {
+    jpeg = await prepareCardImage(Buffer.from(await (file as File).arrayBuffer()));
+  } catch {
+    return { attempt, error: "사진을 열지 못했습니다. 다른 JPG나 PNG 사진으로 다시 올려 주세요." };
+  }
+
+  let raw;
+  try {
+    raw = await (await getCardReader())({ image: jpeg, fileName: (file as File).name });
+  } catch (error) {
+    const message = error instanceof AnalysisError ? error.message : "명함을 읽는 중 오류가 났습니다.";
+    return { attempt, error: `${message} 아래에 직접 입력해 주세요.` };
+  }
+  if (!raw.isBusinessCard) {
+    return { attempt, error: "명함 사진이 아닌 것 같습니다. 명함이 잘 보이게 다시 찍어 올려 주세요." };
+  }
+
+  const image = await saveCardImage(jpeg);
+  const card = normalizeCard(raw);
+  const duplicates = findPossibleDuplicates(getDb(), card).map((p) => ({ id: p.id, name: p.name, company: p.company }));
+  return { attempt, card: { ...card, image }, duplicates };
 }
 
 export async function updatePersonAction(
@@ -242,7 +302,11 @@ export async function refreshSummaryAction(personId: number): Promise<void> {
 export async function deletePersonAction(id: number): Promise<void> {
   const db = getDb();
   const recordings = recordingsOfPerson(db, id);
-  if (deletePerson(db, id)) await removeRecordings(recordings);
+  const card = getPerson(db, id)?.cardImage ?? null;
+  if (deletePerson(db, id)) {
+    await removeRecordings(recordings);
+    await removeCardImage(card);
+  }
   revalidatePath("/", "layout");
   redirect("/");
 }

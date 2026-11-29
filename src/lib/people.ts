@@ -6,7 +6,7 @@ import {
   type Person,
   type RelationshipType,
 } from "@/db/schema";
-import { EMAIL_RE, isIsoDate } from "./validate";
+import { EMAIL_RE, isCardFileName, isIsoDate } from "./validate";
 
 export type PersonInput = {
   name: string;
@@ -18,6 +18,10 @@ export type PersonInput = {
   firstMetDate: string | null;
   relationshipTypes: RelationshipType[];
   tags: string[];
+  /** Business card photo (data/cards file name); only set when creating from a card. */
+  cardImage?: string | null;
+  /** Other lines from the business card; left unchanged when the form doesn't send it. */
+  cardDetails?: string | null;
 };
 
 export type FieldErrors = Partial<Record<keyof PersonInput, string>>;
@@ -91,8 +95,19 @@ export function parsePersonForm(formData: FormData): ParseResult {
       firstMetDate,
       relationshipTypes,
       tags,
+      ...cardFields(formData),
     },
   };
+}
+
+/** Card fields are only included when the form has them, so other forms never clear them. */
+function cardFields(formData: FormData): Pick<PersonInput, "cardImage" | "cardDetails"> {
+  const out: Pick<PersonInput, "cardImage" | "cardDetails"> = {};
+  const image = formData.get("cardImage");
+  if (isCardFileName(image)) out.cardImage = image;
+  const details = formData.get("cardDetails");
+  if (typeof details === "string") out.cardDetails = details.replace(/\r\n?/g, "\n").trim() || null;
+  return out;
 }
 
 export function listPeople(db: Db): Person[] {

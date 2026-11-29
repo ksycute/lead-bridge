@@ -89,6 +89,30 @@ export type RawGroups = z.infer<typeof RawGroupsSchema>;
 /** Groups everyone by industry and by interests. */
 export type Grouper = (people: GroupInputPerson[]) => Promise<RawGroups>;
 
+export const RawCardSchema = z.object({
+  /** False when the photo isn't a business card (or can't be read). */
+  isBusinessCard: z.boolean(),
+  name: z.string(),
+  company: z.string(),
+  title: z.string(),
+  phone: z.string(),
+  email: z.string(),
+  /** Everything else worth keeping: department, address, website, other numbers, name in other scripts. */
+  details: z.array(z.string()),
+});
+
+export type RawCard = z.infer<typeof RawCardSchema>;
+
+export type CardInput = {
+  /** JPEG bytes, already resized for the model. */
+  image: Buffer;
+  /** The uploaded file's name (the fake reader reads test data from it). */
+  fileName: string;
+};
+
+/** Reads a business card photo. */
+export type CardReader = (input: CardInput) => Promise<RawCard>;
+
 /** An error whose message is safe and useful to show in the UI (Korean). */
 export class AnalysisError extends Error {}
 
@@ -133,4 +157,14 @@ export async function getGrouper(): Promise<Grouper> {
   }
   const { claudeGrouper } = await import("./claude-analyzer");
   return claudeGrouper;
+}
+
+/** Same switch as getAnalyzer, for business cards. */
+export async function getCardReader(): Promise<CardReader> {
+  if (process.env.LEAD_BRIDGE_FAKE_AI === "1") {
+    const { fakeCardReader } = await import("./fake-analyzer");
+    return fakeCardReader;
+  }
+  const { claudeCardReader } = await import("./claude-analyzer");
+  return claudeCardReader;
 }

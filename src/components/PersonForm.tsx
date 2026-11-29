@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Handshake, Tag } from "lucide-react";
+import { Handshake, IdCard, Tag } from "lucide-react";
 import type { PersonFormState } from "@/app/actions";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { PropertyRow } from "@/components/PropertyRow";
@@ -17,6 +17,10 @@ import { cn } from "@/lib/utils";
 type Props = {
   action: (prev: PersonFormState, formData: FormData) => Promise<PersonFormState>;
   person?: Person;
+  /** Prefill for a new person (e.g. read from a business card). */
+  initial?: Partial<Record<"name" | "company" | "title" | "phone" | "email" | "cardDetails", string>>;
+  /** Business card photo to attach to a new person (data/cards file name). */
+  cardImage?: string;
   submitLabel: string;
   cancelHref: string;
 };
@@ -30,16 +34,19 @@ function FieldError({ message }: { message?: string }) {
   return <p className="mt-0.5 mb-1 ml-[164px] text-xs text-destructive">{message}</p>;
 }
 
-export function PersonForm({ action, person, submitLabel, cancelHref }: Props) {
+export function PersonForm({ action, person, initial, cardImage, submitLabel, cancelHref }: Props) {
   const [state, formAction, pending] = useActionState(action, { attempt: 0 });
   const errors = state.errors ?? {};
 
   const initialText = (name: string): string => {
     if (state.values) return state.values.text[name] ?? "";
-    if (name === "tags") return person?.tags.join(", ") ?? "";
-    const value = person?.[name as keyof Person];
+    if (!person) return initial?.[name as keyof NonNullable<Props["initial"]>] ?? "";
+    if (name === "tags") return person.tags.join(", ");
+    const value = person[name as keyof Person];
     return typeof value === "string" ? value : "";
   };
+  // Card details are only part of the form when there's a card (so other edits never clear them).
+  const showCardDetails = !!cardImage || !!person?.cardImage || !!person?.cardDetails;
   const initialTypes: string[] =
     state.values?.relationshipTypes ?? person?.relationshipTypes ?? [];
 
@@ -118,7 +125,20 @@ export function PersonForm({ action, person, submitLabel, cancelHref }: Props) {
             className={propertyInput}
           />
         </PropertyRow>
+        {showCardDetails && (
+          <PropertyRow icon={IdCard} label="명함 기타 정보" htmlFor="field-cardDetails">
+            <textarea
+              id="field-cardDetails"
+              name="cardDetails"
+              rows={3}
+              placeholder="부서, 주소, 웹사이트 등"
+              defaultValue={initialText("cardDetails")}
+              className="min-h-[34px] w-full resize-y rounded-[4px] bg-transparent px-1.5 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-background focus-visible:shadow-[0_0_0_1px_rgb(35_131_226/0.57),0_0_0_3px_rgb(35_131_226/0.2)]"
+            />
+          </PropertyRow>
+        )}
       </div>
+      {cardImage && <input type="hidden" name="cardImage" value={cardImage} />}
 
       <Separator className="my-6" />
 

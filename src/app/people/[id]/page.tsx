@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Handshake, Pencil, Tag } from "lucide-react";
+import { Handshake, IdCard, Pencil, Tag } from "lucide-react";
 import {
   addFollowUpAction,
   createNoteAction,
@@ -97,6 +97,25 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
               <span className="px-1.5 text-sm text-muted-foreground/60">태그가 없습니다.</span>
             )}
           </PropertyRow>
+          {(person.cardImage || person.cardDetails) && (
+            <PropertyRow icon={IdCard} label="명함">
+              <div className="space-y-2 px-1.5 py-1.5">
+                {person.cardImage && (
+                  <a href={`/api/cards/${person.cardImage}`} target="_blank" rel="noreferrer" className="block w-fit">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- served from the local data folder */}
+                    <img
+                      src={`/api/cards/${person.cardImage}`}
+                      alt={`${person.name} 명함`}
+                      className="max-h-40 rounded-md border border-border object-contain hover:opacity-90"
+                    />
+                  </a>
+                )}
+                {person.cardDetails && (
+                  <p className="text-sm whitespace-pre-wrap text-muted-foreground">{person.cardDetails}</p>
+                )}
+              </div>
+            </PropertyRow>
+          )}
         </div>
 
         <Separator className="my-6" />

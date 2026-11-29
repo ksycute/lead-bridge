@@ -49,6 +49,10 @@ export const people = sqliteTable("people", {
     .$type<string[]>()
     .notNull()
     .default(sql`'[]'`),
+  /** Business card photo file name inside DATA_DIR/cards. */
+  cardImage: text("card_image"),
+  /** Other lines read from the business card (department, address, website, ...). */
+  cardDetails: text("card_details"),
   /** AI summary of everything recorded about this person. */
   summary: text("summary"),
   summaryUpdatedAt: text("summary_updated_at"),
