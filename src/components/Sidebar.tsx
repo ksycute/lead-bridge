@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LayoutGrid, ListChecks, Plus, Users } from "lucide-react";
+import { LayoutGrid, ListChecks, Plus, Settings, Users } from "lucide-react";
 import { fetchPeople } from "@/lib/queries";
 import { PersonAvatar } from "./PersonAvatar";
 import { SidebarLink, SidebarLinkView } from "./SidebarLink";
@@ -63,6 +63,22 @@ export function Sidebar() {
         <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">사람</p>
         <Suspense fallback={<p className="px-3 py-1 text-xs text-muted-foreground">불러오는 중…</p>}>
           <SidebarPeople />
+        </Suspense>
+      </div>
+
+      <div className="border-t border-sidebar-border px-1.5 py-1.5">
+        <Suspense
+          fallback={
+            <SidebarLinkView href="/settings">
+              <Settings className="size-4" />
+              설정
+            </SidebarLinkView>
+          }
+        >
+          <SidebarLink href="/settings">
+            <Settings className="size-4" />
+            설정
+          </SidebarLink>
         </Suspense>
       </div>
     </aside>

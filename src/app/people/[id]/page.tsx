@@ -7,11 +7,12 @@ import {
   createNoteAction,
   deletePersonAction,
   refreshSummaryAction,
+  uploadAudioNoteAction,
 } from "@/app/actions";
 import { AddFollowUpForm } from "@/components/AddFollowUpForm";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { FollowUpList } from "@/components/FollowUpList";
-import { NoteForm } from "@/components/NoteForm";
+import { NoteComposer } from "@/components/NoteComposer";
 import { NoteTimeline } from "@/components/NoteTimeline";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { ProfileSummary } from "@/components/ProfileSummary";
@@ -129,7 +130,11 @@ async function PersonDetail({ params }: { params: Promise<{ id: string }> }) {
           <h2 id="notes-heading" className="text-xl font-semibold">
             기록
           </h2>
-          <NoteForm action={createNoteAction.bind(null, person.id)} today={todayInSeoul()} />
+          <NoteComposer
+            textAction={createNoteAction.bind(null, person.id)}
+            audioAction={uploadAudioNoteAction.bind(null, person.id)}
+            today={todayInSeoul()}
+          />
           <NoteTimeline notes={notes} personId={person.id} />
         </section>
       </PageBody>

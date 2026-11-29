@@ -23,7 +23,11 @@ function ReviewBadge({ note, personId }: { note: Note; personId: number }) {
         className="inline-flex h-5 items-center gap-1 rounded-[3px] bg-[#ffe2dd] px-1.5 text-xs text-[#5d1715] hover:opacity-80"
       >
         <AlertCircle className="size-3" />
-        {note.analysisStatus === "failed" ? "분석 실패 · 다시 시도" : "분석 대기"}
+        {note.transcriptionStatus === "failed"
+          ? "변환 실패 · 다시 시도"
+          : note.analysisStatus === "failed"
+            ? "분석 실패 · 다시 시도"
+            : "분석 대기"}
       </Link>
     );
   }
@@ -61,6 +65,15 @@ export function NoteTimeline({ notes, personId }: { notes: Note[]; personId: num
               </Link>
             )}
           </div>
+          {note.audioFile && (
+            <audio
+              controls
+              preload="none"
+              src={`/api/notes/${note.id}/audio`}
+              aria-label={`${formatMetOn(note.metOn)} 녹음`}
+              className="mt-2 h-9 w-full max-w-md"
+            />
+          )}
           {note.summary && (
             <p className="mt-2 rounded-md bg-[#f7f7f5] px-3 py-2 text-[15px] leading-relaxed">
               <Sparkles className="mr-1.5 inline size-3.5 -translate-y-px text-muted-foreground" />
@@ -74,7 +87,7 @@ export function NoteTimeline({ notes, personId }: { notes: Note[]; personId: num
                 : "mt-1.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap"
             }
           >
-            {note.body}
+            {note.body || (note.audioFile ? "(아직 텍스트로 변환되지 않은 녹음)" : "")}
           </p>
         </li>
       ))}

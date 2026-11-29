@@ -4,6 +4,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { getAnalyzer, getSummarizer } from "@/lib/ai/analyzer";
+import { getTranscriber } from "@/lib/ai/transcriber";
+import { checkAudioUpload, removeRecordings, saveRecording } from "@/lib/audio";
+import { getKeywords, parseKeywords, setKeywords } from "@/lib/keywords";
+import {
+  attachRecording,
+  createAudioNote,
+  recordingsOfPerson,
+  transcribeNote,
+} from "@/lib/transcription";
+import { isIsoDate } from "@/lib/validate";
 import {
   addFollowUp,
   deleteFollowUp,
@@ -209,7 +219,9 @@ export async function updateNoteAction(
 /** Deletes a note (any state), then refreshes the profile summary. */
 export async function deleteNoteAction(personId: number, noteId: number): Promise<void> {
   const db = getDb();
+  const audioFile = getNoteForReview(db, personId, noteId)?.note.audioFile ?? null;
   if (deleteNote(db, personId, noteId)) {
+    await removeRecordings([audioFile]);
     await refreshProfileSummary(db, personId, await getSummarizer());
   }
   revalidatePath(`/people/${personId}`);
@@ -224,8 +236,10 @@ export async function refreshSummaryAction(personId: number): Promise<void> {
 }
 
 export async function deletePersonAction(id: number): Promise<void> {
-  deletePerson(getDb(), id);
-  revalidatePath("/");
+  const db = getDb();
+  const recordings = recordingsOfPerson(db, id);
+  if (deletePerson(db, id)) await removeRecordings(recordings);
+  revalidatePath("/", "layout");
   redirect("/");
 }
 
@@ -260,4 +274,65 @@ export async function deleteFollowUpAction(id: number): Promise<void> {
   deleteFollowUp(db, id);
   revalidatePath(`/people/${followUp.personId}`);
   revalidatePath("/follow-ups");
+}
+
+export type AudioUploadState = { error?: string; attempt: number };
+
+/**
+ * Saves an uploaded recording as a new note, converts it to text and analyzes
+ * it, then opens the review page. The note and file are kept even if
+ * conversion or analysis fails.
+ */
+export async function uploadAudioNoteAction(
+  personId: number,
+  prev: AudioUploadState,
+  formData: FormData,
+): Promise<AudioUploadState> {
+  const fail = (error: string) => ({ error, attempt: prev.attempt + 1 });
+  const metOn = formData.get("metOn");
+  if (typeof metOn !== "string" || !isIsoDate(metOn)) return fail("만난 날짜를 입력해 주세요.");
+  const file = formData.get("audio");
+  const check = checkAudioUpload(file);
+  if (!check.ok) return fail(check.error);
+
+  const db = getDb();
+  const note = createAudioNote(db, personId, metOn);
+  if (!note) redirect("/");
+  try {
+    const name = await saveRecording(note.id, file as File, check.ext);
+    attachRecording(db, note.id, name, check.mimeType);
+  } catch {
+    deleteNote(db, personId, note.id);
+    return fail("녹음 파일을 저장하지 못했습니다. 디스크 공간을 확인한 뒤 다시 올려 주세요.");
+  }
+
+  if (await transcribeNote(db, note.id, await getTranscriber(), getKeywords(db))) {
+    await analyzeNote(db, note.id, await getAnalyzer());
+  }
+  revalidatePath(`/people/${personId}`);
+  redirect(reviewPath(personId, note.id));
+}
+
+/** Retries speech-to-text for a recording, then analyzes the new text. */
+export async function retranscribeNoteAction(personId: number, noteId: number): Promise<void> {
+  const db = getDb();
+  const found = getNoteForReview(db, personId, noteId);
+  const closed = found?.note.analysisStatus === "applied" || found?.note.analysisStatus === "skipped";
+  if (found?.note.audioFile && !closed) {
+    if (await transcribeNote(db, noteId, await getTranscriber(), getKeywords(db))) {
+      await analyzeNote(db, noteId, await getAnalyzer());
+    }
+  }
+  revalidatePath(`/people/${personId}`);
+  revalidatePath(reviewPath(personId, noteId));
+}
+
+export type KeywordsState = { saved?: boolean; tooLong?: string[]; overLimit?: boolean; attempt: number };
+
+export async function saveKeywordsAction(prev: KeywordsState, formData: FormData): Promise<KeywordsState> {
+  const raw = formData.get("keywords");
+  const parsed = parseKeywords(typeof raw === "string" ? raw : "");
+  setKeywords(getDb(), parsed.keywords);
+  revalidatePath("/settings");
+  return { saved: true, tooLong: parsed.tooLong, overLimit: parsed.overLimit, attempt: prev.attempt + 1 };
 }

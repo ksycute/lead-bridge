@@ -6,8 +6,10 @@ import {
   applyReviewAction,
   deleteNoteAction,
   reanalyzeNoteAction,
+  retranscribeNoteAction,
   skipReviewAction,
 } from "@/app/actions";
+import { RetranscribeButton } from "@/components/RetranscribeButton";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { ReanalyzeForm } from "@/components/ReanalyzeForm";
 import { ReviewForm } from "@/components/ReviewForm";
@@ -71,7 +73,33 @@ async function Review({ params }: { params: Promise<{ id: string; noteId: string
         ) : (
           <div className="space-y-8">
             <section className="space-y-2">
-              <h2 className="text-xl font-semibold">메모</h2>
+              <h2 className="text-xl font-semibold">{note.audioFile ? "녹음과 변환된 텍스트" : "메모"}</h2>
+              {note.audioFile && (
+                <audio
+                  controls
+                  preload="metadata"
+                  src={`/api/notes/${note.id}/audio`}
+                  aria-label="원본 녹음"
+                  className="h-10 w-full"
+                />
+              )}
+              {note.audioFile && note.transcriptionStatus !== "done" && (
+                <div className="flex items-start gap-2 rounded-md bg-[#fdebec] px-3 py-2.5 text-sm text-[#5d1715]">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <div className="flex-1">
+                    <p className="font-medium">
+                      {note.transcriptionStatus === "failed"
+                        ? "음성을 텍스트로 바꾸지 못했습니다. 녹음은 저장되어 있습니다."
+                        : "아직 텍스트로 바꾸지 않은 녹음입니다."}
+                    </p>
+                    {note.transcriptionError && <p className="mt-0.5">{note.transcriptionError}</p>}
+                    <p className="mt-1 text-xs">
+                      다시 변환하거나, 아래 칸에 내용을 직접 적고 &quot;다시 분석&quot;을 눌러도 됩니다.
+                    </p>
+                  </div>
+                  <RetranscribeButton action={retranscribeNoteAction.bind(null, person.id, note.id)} />
+                </div>
+              )}
               <ReanalyzeForm
                 action={reanalyzeNoteAction.bind(null, person.id, note.id)}
                 body={note.body}
@@ -98,6 +126,10 @@ async function Review({ params }: { params: Promise<{ id: string; noteId: string
                     <p className="mt-1 text-xs">위의 &quot;다시 분석&quot;을 눌러 다시 시도할 수 있습니다.</p>
                   </div>
                 </div>
+              ) : note.audioFile && note.transcriptionStatus !== "done" ? (
+                <p className="text-sm text-muted-foreground">
+                  음성이 텍스트로 바뀌면 AI 제안이 나옵니다.
+                </p>
               ) : (
                 <p className="text-sm text-muted-foreground">
                   아직 분석하지 않았습니다. 위의 &quot;다시 분석&quot;을 눌러 주세요.

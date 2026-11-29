@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { getDb } from "@/db/client";
 import { listAllFollowUps, listFollowUps } from "./follow-ups";
+import { getKeywords } from "./keywords";
 import { listNotes } from "./notes";
 import { getPerson, listPeople } from "./people";
 import { getNoteForReview } from "./review";
@@ -37,4 +38,9 @@ export async function fetchFollowUps(personId: number) {
 export async function fetchAllFollowUps(includeDone: boolean) {
   await connection();
   return listAllFollowUps(getDb(), { includeDone });
+}
+
+export async function fetchKeywords() {
+  await connection();
+  return getKeywords(getDb());
 }

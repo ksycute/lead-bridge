@@ -88,6 +88,15 @@ export const ANALYSIS_STATUSES = ["pending", "ready", "failed", "applied", "skip
 
 export type AnalysisStatus = (typeof ANALYSIS_STATUSES)[number];
 
+/**
+ * - pending: recording saved, not converted yet (or interrupted)
+ * - done: transcript is in the note body
+ * - failed: conversion errored; can be retried
+ */
+export const TRANSCRIPTION_STATUSES = ["pending", "done", "failed"] as const;
+
+export type TranscriptionStatus = (typeof TRANSCRIPTION_STATUSES)[number];
+
 /** One meeting with one person. */
 export const notes = sqliteTable(
   "notes",
@@ -112,6 +121,12 @@ export const notes = sqliteTable(
     proposal: text("proposal", { mode: "json" }).$type<Proposal>(),
     /** Why the last analysis failed (status "failed"). */
     analysisError: text("analysis_error"),
+    /** Recording file name inside DATA_DIR/recordings, for notes made from audio. */
+    audioFile: text("audio_file"),
+    audioMimeType: text("audio_mime_type"),
+    /** Speech-to-text state for audio notes; null for text notes. */
+    transcriptionStatus: text("transcription_status", { enum: TRANSCRIPTION_STATUSES }),
+    transcriptionError: text("transcription_error"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(datetime('now'))`),
@@ -145,3 +160,9 @@ export const followUps = sqliteTable(
 );
 
 export type FollowUp = typeof followUps.$inferSelect;
+
+/** App settings as JSON values by key (e.g. speech-to-text keywords). */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value", { mode: "json" }).$type<unknown>().notNull(),
+});

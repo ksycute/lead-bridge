@@ -191,11 +191,19 @@ export function skipReview(db: Db, noteId: number): boolean {
   return done.length > 0;
 }
 
-/** Edits the text of a note that hasn't been reviewed yet (before re-analysis). */
+/** Edits the text of a note that hasn't been reviewed yet (before re-analysis), e.g. fixing a transcript. */
 export function updateNoteBody(db: Db, noteId: number, body: string): boolean {
   const done = db
     .update(notes)
-    .set({ body, analysisStatus: "pending", proposal: null, updatedAt: sql`(datetime('now'))` })
+    .set({
+      body,
+      analysisStatus: "pending",
+      proposal: null,
+      // For an audio note, text typed or corrected by hand counts as its transcript.
+      transcriptionStatus: sql`CASE WHEN ${notes.transcriptionStatus} IS NULL THEN NULL ELSE 'done' END`,
+      transcriptionError: null,
+      updatedAt: sql`(datetime('now'))`,
+    })
     .where(and(eq(notes.id, noteId), inArray(notes.analysisStatus, ["ready", "failed", "pending"])))
     .returning({ id: notes.id })
     .all();
