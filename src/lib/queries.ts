@@ -2,10 +2,11 @@ import "server-only";
 import { connection } from "next/server";
 import { getDb } from "@/db/client";
 import { listAllFollowUps, listFollowUps } from "./follow-ups";
-import { getKeywords } from "./keywords";
+import { getKeywords, getSttService } from "./keywords";
 import { listNotes } from "./notes";
 import { getPerson, listPeople } from "./people";
 import { getNoteForReview } from "./review";
+import { listComparisons, listRecordings } from "./stt-compare";
 
 // better-sqlite3 is synchronous, so without connection() these reads would run
 // once at build time and be frozen into the prerendered page.
@@ -43,4 +44,28 @@ export async function fetchAllFollowUps(includeDone: boolean) {
 export async function fetchKeywords() {
   await connection();
   return getKeywords(getDb());
+}
+
+export async function fetchSttService() {
+  await connection();
+  return getSttService(getDb());
+}
+
+/** Which speech-to-text services have credentials in the environment (never the values). */
+export async function fetchSttKeyStatus() {
+  await connection();
+  return {
+    rtzr: !!(process.env.RTZR_CLIENT_ID && process.env.RTZR_CLIENT_SECRET),
+    openai: !!process.env.OPENAI_API_KEY,
+  };
+}
+
+export async function fetchRecordings() {
+  await connection();
+  return listRecordings(getDb());
+}
+
+export async function fetchComparisons(noteId?: number) {
+  await connection();
+  return listComparisons(getDb(), noteId);
 }

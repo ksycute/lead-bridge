@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { settings } from "@/db/schema";
+import { settings, STT_SERVICES, type SttService } from "@/db/schema";
 
 const KEY = "stt_keywords";
 export const MAX_KEYWORDS = 500;
@@ -26,6 +26,26 @@ export function isRtzrKeyword(word: string): boolean {
 
 export function rtzrKeywords(keywords: string[]): string[] {
   return keywords.filter(isRtzrKeyword).slice(0, MAX_KEYWORDS);
+}
+
+/** OpenAI accepts any keyword except ones containing "<", ">" or line breaks. */
+export function openaiKeywords(keywords: string[]): string[] {
+  return keywords.filter((w) => !/[<>\r\n]/.test(w)).slice(0, MAX_KEYWORDS);
+}
+
+const SERVICE_KEY = "stt_service";
+
+/** The speech-to-text service used for uploads; Returnzero until changed. */
+export function getSttService(db: Db): SttService {
+  const value = db.select().from(settings).where(eq(settings.key, SERVICE_KEY)).get()?.value;
+  return (STT_SERVICES as readonly unknown[]).includes(value) ? (value as SttService) : "rtzr";
+}
+
+export function setSttService(db: Db, service: SttService): void {
+  db.insert(settings)
+    .values({ key: SERVICE_KEY, value: service })
+    .onConflictDoUpdate({ target: settings.key, set: { value: service } })
+    .run();
 }
 
 export function getKeywords(db: Db): string[] {

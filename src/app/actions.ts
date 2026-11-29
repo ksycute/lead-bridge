@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
+import type { SttVerdict } from "@/db/schema";
 import { getAnalyzer, getSummarizer } from "@/lib/ai/analyzer";
 import { getTranscriber } from "@/lib/ai/transcriber";
 import { checkAudioUpload, removeRecordings, saveRecording } from "@/lib/audio";
-import { getKeywords, parseKeywords, setKeywords } from "@/lib/keywords";
+import { getKeywords, getSttService, parseKeywords, setKeywords, setSttService } from "@/lib/keywords";
+import { compareTranscribers, setVerdict } from "@/lib/stt-compare";
 import {
   attachRecording,
   createAudioNote,
@@ -306,7 +308,7 @@ export async function uploadAudioNoteAction(
     return fail("녹음 파일을 저장하지 못했습니다. 디스크 공간을 확인한 뒤 다시 올려 주세요.");
   }
 
-  if (await transcribeNote(db, note.id, await getTranscriber(), getKeywords(db))) {
+  if (await transcribeNote(db, note.id, await getTranscriber(getSttService(db)), getKeywords(db))) {
     await analyzeNote(db, note.id, await getAnalyzer());
   }
   revalidatePath(`/people/${personId}`);
@@ -319,7 +321,7 @@ export async function retranscribeNoteAction(personId: number, noteId: number): 
   const found = getNoteForReview(db, personId, noteId);
   const closed = found?.note.analysisStatus === "applied" || found?.note.analysisStatus === "skipped";
   if (found?.note.audioFile && !closed) {
-    if (await transcribeNote(db, noteId, await getTranscriber(), getKeywords(db))) {
+    if (await transcribeNote(db, noteId, await getTranscriber(getSttService(db)), getKeywords(db))) {
       await analyzeNote(db, noteId, await getAnalyzer());
     }
   }
@@ -335,4 +337,24 @@ export async function saveKeywordsAction(prev: KeywordsState, formData: FormData
   setKeywords(getDb(), parsed.keywords);
   revalidatePath("/settings");
   return { saved: true, tooLong: parsed.tooLong, overLimit: parsed.overLimit, attempt: prev.attempt + 1 };
+}
+
+/** Picks the speech-to-text service used for new uploads. */
+export async function setSttServiceAction(formData: FormData): Promise<void> {
+  const service = formData.get("service");
+  if (service === "rtzr" || service === "openai") setSttService(getDb(), service);
+  revalidatePath("/settings", "layout");
+}
+
+/** Runs a recording through both services side by side (the note itself is not changed). */
+export async function compareRecordingAction(noteId: number): Promise<void> {
+  const db = getDb();
+  const [rtzr, openai] = await Promise.all([getTranscriber("rtzr"), getTranscriber("openai")]);
+  await compareTranscribers(db, noteId, { rtzr, openai }, getKeywords(db));
+  revalidatePath("/settings/compare");
+}
+
+export async function setVerdictAction(comparisonId: number, verdict: SttVerdict | null): Promise<void> {
+  setVerdict(getDb(), comparisonId, verdict);
+  revalidatePath("/settings/compare");
 }

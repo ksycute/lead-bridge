@@ -166,3 +166,44 @@ export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value", { mode: "json" }).$type<unknown>().notNull(),
 });
+
+export const STT_SERVICES = ["rtzr", "openai"] as const;
+
+export type SttService = (typeof STT_SERVICES)[number];
+
+export const STT_SERVICE_LABELS: Record<SttService, string> = {
+  rtzr: "리턴제로",
+  openai: "OpenAI",
+};
+
+/** "Which service transcribed this recording better?" */
+export const STT_VERDICTS = ["rtzr", "openai", "tie"] as const;
+
+export type SttVerdict = (typeof STT_VERDICTS)[number];
+
+/**
+ * One side-by-side run of a recording through every speech-to-text service.
+ * Used only to pick a default service; never changes the note.
+ */
+export const sttComparisons = sqliteTable(
+  "stt_comparisons",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    noteId: integer("note_id")
+      .notNull()
+      .references(() => notes.id, { onDelete: "cascade" }),
+    rtzrText: text("rtzr_text"),
+    rtzrError: text("rtzr_error"),
+    rtzrMs: integer("rtzr_ms"),
+    openaiText: text("openai_text"),
+    openaiError: text("openai_error"),
+    openaiMs: integer("openai_ms"),
+    verdict: text("verdict", { enum: STT_VERDICTS }),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (t) => [index("stt_comparisons_note_idx").on(t.noteId)],
+);
+
+export type SttComparison = typeof sttComparisons.$inferSelect;

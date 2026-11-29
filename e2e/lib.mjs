@@ -94,8 +94,11 @@ async function formFields(url, marker, buttonLabel) {
     fields.push([decode(name[1]), ""]);
     ref = name[2];
   } else {
+    // An action with no bound arguments is rendered as a single "$ACTION_ID_<id>" field.
+    const byId = hidden.find(([k]) => k.startsWith("$ACTION_ID_"));
+    if (byId) return [byId];
     const own = hidden.find(([k]) => k.startsWith("$ACTION_REF_"));
-    if (!own) throw new Error(`form ${marker} has no action ref`);
+    if (!own) throw new Error(`form ${marker} has no action fields`);
     fields.push(own);
     ref = own[0].slice("$ACTION_REF_".length);
   }
