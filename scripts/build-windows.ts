@@ -12,8 +12,9 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = path.resolve(import.meta.dir, "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const target = process.argv.includes("--target=linux") ? "linux" : "windows";
 const skipNextBuild = process.argv.includes("--skip-next-build");
 const build = path.join(root, ".build");

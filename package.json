@@ -10,7 +10,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "e2e": "node e2e/run.mjs",
-    "build:win": "bun scripts/build-windows.ts"
+    "build:win": "bun scripts/build-windows.ts",
+    "demo:seed": "bun scripts/seed-demo.ts",
+    "demo": "LEAD_BRIDGE_DATA_DIR=demo-data next dev -H 127.0.0.1"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

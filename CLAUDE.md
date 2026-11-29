@@ -12,6 +12,10 @@ Personal, single-user web app for recording the people I meet and getting AI hel
 - `npm run db:generate`: create a Drizzle migration after editing `src/db/schema.ts`. Migrations in `drizzle/` run automatically when the DB opens.
 - `npm run build && npm run e2e`: HTTP-level end-to-end suites in `e2e/*.e2e.mjs` (one per ticket). `e2e/run.mjs` starts `next start` on 127.0.0.1:3100 with the fake AI and a throwaway data dir, runs the suites, then stops it. `npm run e2e -- 07` runs matching suites only. Add a suite for every ticket and keep them all green; shared helpers live in `e2e/lib.mjs`. Never put test scripts only in a temp/scratch dir.
 
+## Demo data
+
+- `npm run demo:seed` (Bun) builds `demo-data/` (git-ignored): 100 fictional people, ~230 notes, follow-ups, and prewritten AI results (note/profile summaries, 4 briefings, AI groups, one note pending review), written through the app's own lib functions with the AI swapped for fixed results. `npm run demo` runs the dev server on it; `-- --out dist/data` seeds next to the Windows exe. Content lives in `scripts/demo-data.ts`; walkthrough in `docs/demo.md`. The seeder only recreates folders that carry its `.lead-bridge-demo` marker, so it can't overwrite real data. Keep everything fictional (`.example` emails, `010-0xxx` phones, made-up companies).
+
 ## Windows single-file build
 
 - `npm run build:win` (runs `bun scripts/build-windows.ts`; Bun is a devDependency) -> `dist/lead-bridge.exe` plus `README.txt` and `.env.local.example` for the user. Works from Windows or Linux/WSL (cross-compiled). `-- --target=linux` builds the same thing as a Linux executable for local testing; `-- --skip-next-build` reuses `.next/standalone`.

@@ -46,3 +46,6 @@ next-env.d.ts
 # Windows single-file build
 /.build/
 /dist/
+
+# Demo database (npm run demo:seed)
+/demo-data/
