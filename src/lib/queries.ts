@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { listAllFollowUps, listFollowUps } from "./follow-ups";
 import { getAiGroupsMeta, listAiGroups } from "./ai-groups";
 import { isBriefingStale } from "./briefing";
+import { isDemoData } from "./demo";
 import { getKeywords, getSttService } from "./keywords";
 import { listNotes } from "./notes";
 import { getPerson, listPeople } from "./people";
@@ -96,4 +97,9 @@ export async function fetchAiGroups() {
 export async function fetchSearch(q: string) {
   await connection();
   return search(getDb(), q);
+}
+
+export async function fetchIsDemoData() {
+  await connection();
+  return isDemoData(getDb());
 }

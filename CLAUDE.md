@@ -14,7 +14,8 @@ Personal, single-user web app for recording the people I meet and getting AI hel
 
 ## Demo data
 
-- `npm run demo:seed` (Bun) builds `demo-data/` (git-ignored): 100 fictional people, ~230 notes, follow-ups, and prewritten AI results (note/profile summaries, 4 briefings, AI groups, one note pending review), written through the app's own lib functions with the AI swapped for fixed results. `npm run demo` runs the dev server on it; `-- --out dist/data` seeds next to the Windows exe. Content lives in `scripts/demo-data.ts`; walkthrough in `docs/demo.md`. The seeder only recreates folders that carry its `.lead-bridge-demo` marker, so it can't overwrite real data. Keep everything fictional (`.example` emails, `010-0xxx` phones, made-up companies).
+- `npm run demo:seed` (Bun) builds `demo-data/` (git-ignored) for the target user, the CEO of an IB news outlet: 100 fictional executives at real KOSPI-listed companies, conglomerates, securities firms, PE funds, law/accounting firms and regulators, with ~220 notes, follow-ups and prewritten AI results (note/profile summaries, 4 briefings, AI groups, one note pending review), written through the app's own lib functions with the AI swapped for fixed results. `npm run demo` runs the dev server on it; `-- --out dist/data` seeds next to the Windows exe. Content: `scripts/demo-data.ts`; walkthrough: `docs/demo.md`.
+- Company names are real but every person, conversation and deal detail is made up: never add figures (prices, amounts) or real executives' names, keep `.example` emails and `010-0xxx` phones. The seeder sets the `demo` setting, which makes `DemoBanner` show "데모 데이터 — 사실이 아닙니다" on every screen; real databases never have it. The seeder only recreates folders carrying its `.lead-bridge-demo` marker.
 
 ## Windows single-file build
 

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DemoBanner } from "@/components/DemoBanner";
 import { Sidebar } from "@/components/Sidebar";
 import "./globals.css";
 
@@ -12,7 +14,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className="h-full antialiased">
       <body className="flex h-screen overflow-hidden font-sans">
         <Sidebar />
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <main className="flex-1 overflow-y-auto">
+          <Suspense fallback={null}>
+            <DemoBanner />
+          </Suspense>
+          {children}
+        </main>
       </body>
     </html>
   );

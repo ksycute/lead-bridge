@@ -1,6 +1,9 @@
-// Creates a demo database with ~100 fictional people, their meeting notes,
-// follow-ups and AI results (note summaries, profile summaries, briefings, AI
-// groups), so the app's value shows without any API key.
+// Creates a demo database for an IB news outlet CEO: ~100 executives of
+// KOSPI-listed companies, conglomerates, IB houses, PE funds, law firms and
+// regulators, with meeting notes, follow-ups and AI results (note summaries,
+// profile summaries, briefings, AI groups), so the app's value shows without any
+// API key. Company names are real; people and contents are fictional, and the
+// database is flagged so the app shows a "demo data, not facts" banner.
 //
 //   npm run demo:seed                    -> ./demo-data
 //   npm run demo:seed -- --out dist/data -> next to the Windows exe
@@ -18,12 +21,14 @@ import type { RawGroups } from "@/lib/ai/analyzer";
 import { rebuildAiGroups } from "@/lib/ai-groups";
 import { prepareBriefing } from "@/lib/briefing";
 import { addFollowUp, setFollowUpDone } from "@/lib/follow-ups";
+import { markAsDemoData } from "@/lib/demo";
 import { setKeywords } from "@/lib/keywords";
 import { createNote, todayInSeoul } from "@/lib/notes";
 import { createPerson } from "@/lib/people";
 import { refreshProfileSummary } from "@/lib/profile-summary";
 import { analyzeNote } from "@/lib/review";
 import {
+  FIRST_MET,
   GIVEN_NAMES,
   INDUSTRIES,
   INTERESTS,
@@ -88,13 +93,15 @@ const dateDaysAgo = (days: number) => {
 // --- generated people -----------------------------------------------------------------
 // Weighted so the groups page has a few big industries and a long tail.
 const INDUSTRY_WEIGHTS: Record<string, number> = {
-  "벤처캐피털": 3, "AI·소프트웨어": 3, "제조": 3, "반도체·소재": 2, "핀테크": 2, "헬스케어·바이오": 2,
-  "커머스·리테일": 2, "모빌리티": 1, "콘텐츠·미디어": 1, "공공·정책": 1, "법률·회계": 1, "부동산·공간": 1,
+  "증권·IB": 4, "지주·그룹 전략": 3, "반도체·전자": 3, "사모펀드": 2, "에너지·화학": 2, "자동차": 2,
+  "금융지주·은행": 2, "법률·회계": 2, "유통·소비재": 1, "건설·중공업": 1, "플랫폼·통신": 1,
+  "바이오·제약": 1, "감독기관·거래소": 1,
 };
 const weighted: IndustrySpec[] = INDUSTRIES.flatMap((ind) => Array<IndustrySpec>(INDUSTRY_WEIGHTS[ind.name] ?? 1).fill(ind));
 
 function generatePeople(): DemoPerson[] {
   const used = new Set(SHOWCASE.map((p) => p.name));
+  const seats = new Set(SHOWCASE.map((p) => `${p.company}/${p.title}`));
   const people: DemoPerson[] = [];
   while (people.length < GENERATED_COUNT) {
     const name = pick(SURNAMES) + pick(GIVEN_NAMES);
@@ -103,7 +110,11 @@ function generatePeople(): DemoPerson[] {
 
     const industry = pick(weighted);
     const company = pick(industry.companies);
-    const title = pick(industry.titles);
+    const title = pick(company.titles ?? industry.titles);
+    // One person per seat (no second SK이노베이션 재무실장, no two KT CFOs).
+    const seat = `${company.name}/${title}`;
+    if (seats.has(seat)) continue;
+    seats.add(seat);
     const types: RelationshipType[] = [pick(industry.types)];
     if (industry.types.length > 1 && chance(0.2)) types.push(industry.types.find((t) => t !== types[0])!);
 
@@ -117,7 +128,7 @@ function generatePeople(): DemoPerson[] {
     const firstDaysAgo = int(20 + count * 25, 540);
     const days = [firstDaysAgo];
     for (let i = 1; i < count; i++) days.push(Math.max(1, days[i - 1] - int(20, Math.max(25, Math.floor(firstDaysAgo / count)))));
-    const firstMetPlace = pick(["컨퍼런스 네트워킹", "지인 소개", "업계 세미나", "스타트업 행사", "협회 조찬 모임"]);
+    const firstMetPlace = pick(FIRST_MET);
 
     const demoNotes: DemoPerson["notes"] = [];
     const followUps: DemoPerson["followUps"] = [];
@@ -151,14 +162,14 @@ function generatePeople(): DemoPerson[] {
       title,
       industry: industry.name,
       phone: `010-0${digits(3)}-${digits(4)}`,
-      email: `${roman}${digits(2)}@${company.domain}.example`,
+      email: `${roman}${digits(2)}@${company.domain}-demo.example`,
       firstMetPlace,
       relationshipTypes: types,
       tags,
-      cardDetails: chance(0.3) ? `${pick(["경영지원본부", "사업개발실", "영업본부", "전략기획팀"])}\n${pick(["서울시 강남구", "경기도 성남시 분당구", "서울시 영등포구", "부산시 해운대구"])} (가상 주소)` : undefined,
+      cardDetails: chance(0.3) ? `${pick(["재무본부", "IR팀", "경영전략실", "IB부문", "투자본부"])}\n${pick(["서울 영등포구 여의도", "서울 중구", "서울 종로구", "서울 강남구"])} (가상 주소)` : undefined,
       notes: demoNotes,
       followUps,
-      summary: `${company.name} ${withRo(title)} ${industry.name} 분야에서 일한다. 최근에는 ${latest} 이야기를 나눴다. ${uniqueInterests.map((i) => i.phrase).join(", ")}.${trait ? ` ${trait.phrase}.` : ""}`,
+      summary: `${company.name} ${withRo(title)} ${industry.name} 분야에서 일한다. 최근에는 ${latest} 이야기를 나눴다. ${uniqueInterests.map((i) => `${i.phrase}.`).join(" ")}${trait ? ` ${trait.phrase}.` : ""}`,
     });
   }
   return people;
@@ -231,6 +242,7 @@ function groupsFor(all: { id: number; p: DemoPerson }[]): RawGroups {
 
 async function main() {
   const db = openDb(path.join(out, "lead-bridge.db"));
+  markAsDemoData(db); // the app shows a "demo data, not facts" banner on every screen
   const everyone = [...SHOWCASE, ...generatePeople()];
   const written: { id: number; p: DemoPerson }[] = [];
   for (const p of everyone) written.push({ id: await writePerson(db, p), p });
