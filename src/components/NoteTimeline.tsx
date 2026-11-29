@@ -47,7 +47,7 @@ export function NoteTimeline({ notes, personId }: { notes: Note[]; personId: num
   return (
     <ol className="relative ml-1.5 border-l border-border">
       {notes.map((note) => (
-        <li key={note.id} className="group relative pb-8 pl-6 last:pb-2">
+        <li key={note.id} id={`note-${note.id}`} className="group relative scroll-mt-16 pb-8 pl-6 last:pb-2 target:rounded-md target:bg-[#fbf3db]">
           <span className="absolute top-[7px] -left-[4.5px] size-2 rounded-full bg-[#c7c6c4]" />
           <div className="flex flex-wrap items-center gap-2">
             <time dateTime={note.metOn} className="text-sm font-semibold">

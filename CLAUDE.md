@@ -22,6 +22,7 @@ Personal, single-user web app for recording the people I meet and getting AI hel
   - Visible text checks: React splits text with `<!-- -->` (allow whitespace), the sidebar's streamed people list lands outside `<aside>`, and the timeline and AI summary repeat memo text, so scope checks to the relevant section.
   - React's attribute order varies (`name` may come after `class`, `value` after `checked`): parse attributes, don't regex a fixed order.
   - An action with no bound arguments renders a single `$ACTION_ID_<id>` field instead of `$ACTION_REF_n` fields.
+- Search (`src/lib/search.ts`): SQL `LIKE` with `%`/`_`/`\` escaped, then matches are re-checked in JS (so JSON syntax in `tags` never matches) and turned into highlighted snippets. Timeline notes have `id="note-<id>"` anchors that search results link to.
 - Any client component reading the URL (`usePathname`, `useSearchParams`) must sit inside `<Suspense>`, or the build fails.
 - UI text is Korean.
 

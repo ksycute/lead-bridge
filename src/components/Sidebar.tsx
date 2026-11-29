@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LayoutGrid, ListChecks, Plus, Settings, Users } from "lucide-react";
+import { LayoutGrid, ListChecks, Plus, Search, Settings, Users } from "lucide-react";
 import { fetchPeople } from "@/lib/queries";
 import { PersonAvatar } from "./PersonAvatar";
 import { SidebarLink, SidebarLinkView } from "./SidebarLink";
@@ -39,6 +39,19 @@ export function Sidebar() {
         </span>
         <span className="font-semibold text-sidebar-accent-foreground">Lead Bridge</span>
       </div>
+
+      <form action="/search" method="get" role="search" className="px-1.5 pb-1">
+        <label className="flex h-[30px] items-center gap-2 rounded-md px-2 text-muted-foreground focus-within:bg-background focus-within:shadow-[0_0_0_1px_rgb(35_131_226/0.57)] hover:bg-sidebar-accent">
+          <Search className="size-4 shrink-0" />
+          <input
+            type="search"
+            name="q"
+            placeholder="검색"
+            aria-label="사람·회사·태그·기록 검색"
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+      </form>
 
       <nav className="space-y-px px-1.5 py-1">
         {NAV.map(({ href, label, icon: Icon, exact }) => (

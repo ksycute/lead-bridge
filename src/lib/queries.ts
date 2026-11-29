@@ -8,6 +8,7 @@ import { getKeywords, getSttService } from "./keywords";
 import { listNotes } from "./notes";
 import { getPerson, listPeople } from "./people";
 import { getNoteForReview } from "./review";
+import { search } from "./search";
 import { listComparisons, listRecordings } from "./stt-compare";
 
 // better-sqlite3 is synchronous, so without connection() these reads would run
@@ -90,4 +91,9 @@ export async function fetchAiGroups() {
   await connection();
   const db = getDb();
   return { groups: listAiGroups(db), meta: getAiGroupsMeta(db) };
+}
+
+export async function fetchSearch(q: string) {
+  await connection();
+  return search(getDb(), q);
 }
