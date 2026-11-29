@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import sharp from "sharp";
 import { or, sql } from "drizzle-orm";
 import { DATA_DIR, type Db } from "@/db/client";
 import { people, type Person } from "@/db/schema";
@@ -33,8 +32,13 @@ export function checkCardUpload(file: unknown): CardCheck {
   return { ok: true };
 }
 
-/** Rotates per EXIF, shrinks to the model's useful size and re-encodes as JPEG. Throws if it isn't an image. */
+/**
+ * Rotates per EXIF, shrinks to the model's useful size and re-encodes as JPEG.
+ * Throws if it isn't an image. sharp (native) is loaded only here, so a missing
+ * or broken binary only affects card scanning, never the whole app.
+ */
 export async function prepareCardImage(bytes: Buffer): Promise<Buffer> {
+  const { default: sharp } = await import("sharp");
   return sharp(bytes)
     .rotate()
     .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })

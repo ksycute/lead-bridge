@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Windows single-file build outputs (scripts/build-windows.ts).
+    ".build/**",
+    "dist/**",
   ]),
 ]);
 

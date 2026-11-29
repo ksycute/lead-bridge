@@ -12,6 +12,13 @@ Personal, single-user web app for recording the people I meet and getting AI hel
 - `npm run db:generate`: create a Drizzle migration after editing `src/db/schema.ts`. Migrations in `drizzle/` run automatically when the DB opens.
 - `npm run build && npm run e2e`: HTTP-level end-to-end suites in `e2e/*.e2e.mjs` (one per ticket). `e2e/run.mjs` starts `next start` on 127.0.0.1:3100 with the fake AI and a throwaway data dir, runs the suites, then stops it. `npm run e2e -- 07` runs matching suites only. Add a suite for every ticket and keep them all green; shared helpers live in `e2e/lib.mjs`. Never put test scripts only in a temp/scratch dir.
 
+## Windows single-file build
+
+- `npm run build:win` (runs `bun scripts/build-windows.ts`; Bun is a devDependency) -> `dist/lead-bridge.exe` plus `README.txt` and `.env.local.example` for the user. Works from Windows or Linux/WSL (cross-compiled). `-- --target=linux` builds the same thing as a Linux executable for local testing; `-- --skip-next-build` reuses `.next/standalone`.
+- How it works: `next build` with `LEAD_BRIDGE_STANDALONE=1` (standalone output) -> staged in `.build/app` (static files, `drizzle/` migrations, all of `drizzle-orm`, sharp + `@img/*` JS helpers + only the target's sharp binary; never `.env*`, `data`, `src`) -> `.build/app.tar.gz` embedded into `packaging/launcher.ts`. At runtime the launcher unpacks it once per build into `%LOCALAPPDATA%\LeadBridge\app\<build>` (Windows `tar.exe`), reads `.env.local` / `.env` next to the exe, keeps data in `data\` next to the exe (falls back to `%LOCALAPPDATA%\LeadBridge\data`), and re-runs itself as Bun (`BUN_BE_BUN=1`) on `server.js`, bound to 127.0.0.1, port 3000-3020, then opens the browser.
+- Under Bun, `openDb` uses `bun:sqlite` + `drizzle-orm/bun-sqlite` (loaded via `createRequire` so the bundler never sees `bun:sqlite`); under Node it stays better-sqlite3. sharp is imported lazily so a broken native binary only affects card scanning.
+- Verify a package with the E2E suites: start the executable with `LEAD_BRIDGE_FAKE_AI=1 LEAD_BRIDGE_NO_BROWSER=1 PORT=3100` in an empty folder, then `E2E_EXTERNAL_BASE=http://127.0.0.1:3100 npm run e2e` (suites assume an empty database). Icon/version metadata (`packaging/icon.ico`) only applies when building on Windows (Bun limitation).
+
 ## Conventions
 
 - All app data (SQLite DB, `recordings/`) lives in `data/` (git-ignored); it may hold the user's real records, so never touch it. `LEAD_BRIDGE_DATA_DIR` overrides it; use a temp dir for manual/E2E testing so real data isn't touched.
