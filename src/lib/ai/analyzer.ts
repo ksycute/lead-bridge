@@ -62,6 +62,33 @@ export const BriefingSchema = z.object({
   talkingPoints: z.array(z.string()),
 });
 
+/** What the grouper sees about each person (ids are the ones it must answer with). */
+export type GroupInputPerson = {
+  id: number;
+  name: string;
+  company: string | null;
+  title: string | null;
+  relationshipTypes: string[];
+  tags: string[];
+  summary: string | null;
+};
+
+const RawGroupSchema = z.object({
+  name: z.string(),
+  reason: z.string(),
+  memberIds: z.array(z.number()),
+});
+
+export const RawGroupsSchema = z.object({
+  industry: z.array(RawGroupSchema),
+  interest: z.array(RawGroupSchema),
+});
+
+export type RawGroups = z.infer<typeof RawGroupsSchema>;
+
+/** Groups everyone by industry and by interests. */
+export type Grouper = (people: GroupInputPerson[]) => Promise<RawGroups>;
+
 /** An error whose message is safe and useful to show in the UI (Korean). */
 export class AnalysisError extends Error {}
 
@@ -96,4 +123,14 @@ export async function getBriefer(): Promise<Briefer> {
   }
   const { claudeBriefer } = await import("./claude-analyzer");
   return claudeBriefer;
+}
+
+/** Same switch as getAnalyzer, for AI groups. */
+export async function getGrouper(): Promise<Grouper> {
+  if (process.env.LEAD_BRIDGE_FAKE_AI === "1") {
+    const { fakeGrouper } = await import("./fake-analyzer");
+    return fakeGrouper;
+  }
+  const { claudeGrouper } = await import("./claude-analyzer");
+  return claudeGrouper;
 }

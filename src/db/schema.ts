@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const RELATIONSHIP_TYPES = [
   "investor",
@@ -225,3 +225,38 @@ export const sttComparisons = sqliteTable(
 );
 
 export type SttComparison = typeof sttComparisons.$inferSelect;
+
+/** Axes the AI groups people along (relationship type is grouped without AI). */
+export const AI_GROUP_AXES = ["industry", "interest"] as const;
+
+export type AiGroupAxis = (typeof AI_GROUP_AXES)[number];
+
+export const AI_GROUP_AXIS_LABELS: Record<AiGroupAxis, string> = {
+  industry: "업종",
+  interest: "관심사",
+};
+
+/** A group the AI formed, e.g. 업종 → "반도체·소재". Replaced as a whole on each rebuild. */
+export const aiGroups = sqliteTable("ai_groups", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  axis: text("axis", { enum: AI_GROUP_AXES }).notNull(),
+  name: text("name").notNull(),
+  /** Why these people belong together. */
+  reason: text("reason").notNull(),
+  position: integer("position").notNull(),
+});
+
+export type AiGroup = typeof aiGroups.$inferSelect;
+
+export const aiGroupMembers = sqliteTable(
+  "ai_group_members",
+  {
+    groupId: integer("group_id")
+      .notNull()
+      .references(() => aiGroups.id, { onDelete: "cascade" }),
+    personId: integer("person_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.personId] })],
+);

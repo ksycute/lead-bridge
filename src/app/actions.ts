@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import type { SttVerdict } from "@/db/schema";
-import { getAnalyzer, getBriefer, getSummarizer } from "@/lib/ai/analyzer";
+import { getAnalyzer, getBriefer, getGrouper, getSummarizer } from "@/lib/ai/analyzer";
+import { rebuildAiGroups } from "@/lib/ai-groups";
 import { prepareBriefing } from "@/lib/briefing";
 import { getTranscriber } from "@/lib/ai/transcriber";
 import { checkAudioUpload, removeRecordings, saveRecording } from "@/lib/audio";
@@ -371,4 +372,10 @@ export async function prepareBriefingAction(personId: number): Promise<void> {
 export async function remakeBriefingAction(personId: number): Promise<void> {
   await prepareBriefing(getDb(), personId, await getBriefer(), { force: true });
   revalidatePath(`/people/${personId}/briefing`);
+}
+
+/** Rebuilds the AI industry / interest groups from everyone's profile. */
+export async function rebuildAiGroupsAction(): Promise<void> {
+  await rebuildAiGroups(getDb(), await getGrouper());
+  revalidatePath("/groups", "layout");
 }

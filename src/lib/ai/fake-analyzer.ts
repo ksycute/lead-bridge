@@ -1,4 +1,4 @@
-import type { Briefer, NoteAnalyzer, ProfileSummarizer } from "./analyzer";
+import type { Briefer, Grouper, NoteAnalyzer, ProfileSummarizer, RawGroups } from "./analyzer";
 
 /**
  * Offline stand-in for Claude, used when LEAD_BRIDGE_FAKE_AI=1. It reads a few
@@ -66,4 +66,30 @@ export const fakeBriefer: Briefer = async ({ person, notes, followUps, today }) 
     openThreads: followUps.map((f) => `챙길 일: ${f}`),
     talkingPoints: [`(가짜 질문) ${person.name}님, 그동안 어떻게 지내셨어요?`],
   };
+};
+
+/**
+ * Offline grouping: one industry group per company, one interest group per tag
+ * (tags starting with "업종:" are skipped). Throws if anyone has the tag "!그룹실패".
+ * Also returns one group with an unknown id and one empty group, which the app must drop.
+ */
+export const fakeGrouper: Grouper = async (people) => {
+  if (people.some((p) => p.tags.includes("!그룹실패"))) throw new Error("가짜 그룹 실패 (테스트용)");
+  const byKey = (keyOf: (p: (typeof people)[number]) => string[]) => {
+    const map = new Map<string, number[]>();
+    for (const p of people) for (const key of keyOf(p)) map.set(key, [...(map.get(key) ?? []), p.id]);
+    return map;
+  };
+  const industry: RawGroups["industry"] = [...byKey((p) => (p.company ? [p.company] : []))].map(([company, ids]) => ({
+    name: `${company} 업계`,
+    reason: `(가짜 이유) 모두 ${company} 소속`,
+    memberIds: [...ids, 99999],
+  }));
+  const interest: RawGroups["interest"] = [...byKey((p) => p.tags)].map(([tag, ids]) => ({
+    name: tag,
+    reason: `(가짜 이유) 모두 "${tag}" 태그`,
+    memberIds: ids,
+  }));
+  interest.push({ name: "빈 그룹", reason: "아무도 없음", memberIds: [] });
+  return { industry, interest };
 };

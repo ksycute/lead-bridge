@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { getDb } from "@/db/client";
 import { listAllFollowUps, listFollowUps } from "./follow-ups";
+import { getAiGroupsMeta, listAiGroups } from "./ai-groups";
 import { isBriefingStale } from "./briefing";
 import { getKeywords, getSttService } from "./keywords";
 import { listNotes } from "./notes";
@@ -83,4 +84,10 @@ export async function fetchBriefingView(personId: number) {
     stale: isBriefingStale(db, person),
     followUps: listFollowUps(db, personId),
   };
+}
+
+export async function fetchAiGroups() {
+  await connection();
+  const db = getDb();
+  return { groups: listAiGroups(db), meta: getAiGroupsMeta(db) };
 }

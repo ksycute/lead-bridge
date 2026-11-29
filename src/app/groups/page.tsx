@@ -1,9 +1,75 @@
 import { Suspense } from "react";
-import { Handshake } from "lucide-react";
+import { AlertCircle, Building2, Handshake, Heart, Sparkles } from "lucide-react";
+import { rebuildAiGroupsAction } from "@/app/actions";
 import { GroupCard } from "@/components/GroupCard";
+import { RebuildGroupsButton } from "@/components/RebuildGroupsButton";
 import { PageBody, Topbar } from "@/components/Topbar";
+import { AI_GROUP_AXIS_LABELS, type AiGroupAxis } from "@/db/schema";
 import { groupByRelationship } from "@/lib/groups";
-import { fetchPeople } from "@/lib/queries";
+import { fetchAiGroups, fetchPeople } from "@/lib/queries";
+
+/** "2026-11-28 12:30:00" (UTC) -> "11월 28일 21:30" in Korea. */
+function formatGeneratedAt(value: string): string {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(`${value.replace(" ", "T")}Z`));
+}
+
+const AXIS_ICONS = { industry: Building2, interest: Heart } as const;
+const AXIS_DESCRIPTIONS: Record<AiGroupAxis, string> = {
+  industry: "AI가 회사·직함·태그·요약을 보고 하는 일의 분야별로 묶습니다.",
+  interest: "AI가 태그와 요약을 보고 취미·관심 주제별로 묶습니다.",
+};
+
+/** The AI-built axes, with the shared rebuild button and status. */
+async function AiGroupSections() {
+  const { groups, meta } = await fetchAiGroups();
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3 rounded-md bg-[#f7f7f5] px-4 py-3 text-sm">
+        <Sparkles className="size-4 text-muted-foreground" />
+        <span>
+          {meta.generatedAt
+            ? `AI 그룹 · ${formatGeneratedAt(meta.generatedAt)}에 만듦`
+            : "아직 AI 그룹을 만들지 않았습니다."}
+        </span>
+        <span className="text-xs text-muted-foreground">버튼을 누를 때만 새로 만듭니다.</span>
+        <div className="ml-auto">
+          <RebuildGroupsButton action={rebuildAiGroupsAction} label={meta.generatedAt ? "다시 만들기" : "AI 그룹 만들기"} />
+        </div>
+        {meta.error && (
+          <p className="flex w-full items-start gap-1.5 text-xs text-[#5d1715]">
+            <AlertCircle className="mt-px size-3.5 shrink-0" />
+            그룹을 새로 만들지 못했습니다{meta.generatedAt ? " (이전 그룹을 보여 주고 있습니다)" : ""}. {meta.error}
+          </p>
+        )}
+      </div>
+      {(Object.keys(AI_GROUP_AXIS_LABELS) as AiGroupAxis[]).map((axis) => {
+        const axisGroups = groups.filter((g) => g.axis === axis);
+        return (
+          <AxisSection key={axis} title={AI_GROUP_AXIS_LABELS[axis]} description={AXIS_DESCRIPTIONS[axis]} icon={AXIS_ICONS[axis]}>
+            {axisGroups.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {meta.generatedAt ? "이 기준으로 묶인 그룹이 없습니다." : "AI 그룹을 만들면 여기에 나옵니다."}
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {axisGroups.map((group) => (
+                  <GroupCard key={group.id} group={group} href={`/groups/ai/${group.id}`} />
+                ))}
+              </div>
+            )}
+          </AxisSection>
+        );
+      })}
+    </>
+  );
+}
 
 /** One grouping axis: a heading and a gallery of its groups. */
 function AxisSection({
@@ -63,6 +129,11 @@ export default function GroupsPage() {
             <RelationshipGroups />
           </Suspense>
         </AxisSection>
+        <div className="mt-10 space-y-10">
+          <Suspense fallback={<p className="text-sm text-muted-foreground">불러오는 중…</p>}>
+            <AiGroupSections />
+          </Suspense>
+        </div>
       </PageBody>
     </>
   );
