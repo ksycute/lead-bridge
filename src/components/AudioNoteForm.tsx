@@ -25,7 +25,6 @@ export function AudioNoteForm({ action, today }: Props) {
     <form
       key={state.attempt}
       action={formAction}
-      encType="multipart/form-data"
       className="rounded-md border border-border transition-shadow focus-within:shadow-[0_0_0_1px_rgb(35_131_226/0.57),0_0_0_3px_rgb(35_131_226/0.2)]"
     >
       <label className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-sm text-muted-foreground">

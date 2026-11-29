@@ -23,7 +23,6 @@ export function NewPersonWithCard({ scanAction, createAction }: Props) {
       <form
         key={scan.attempt}
         action={scanFormAction}
-        encType="multipart/form-data"
         className="rounded-md border border-dashed border-input bg-[#fbfbfa]"
       >
         <label className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-[#f7f7f5]">
