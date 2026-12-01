@@ -60,7 +60,8 @@ Personal, single-user web app for recording the people I meet and getting AI hel
 
 ## Git
 
-- When a ticket is finished (all acceptance criteria met, tests/lint/typecheck pass, ticket file set to `Status: done`), commit it without asking: one commit per ticket, message `<NN>: <ticket title>` plus a short body of what changed. Don't push (no remote).
+- When a ticket is finished (all acceptance criteria met, tests/lint/typecheck pass, ticket file set to `Status: done`), commit it without asking: one commit per ticket, message `<NN>: <ticket title>` plus a short body of what changed.
+- Remote: `origin` (private GitHub repo). Push only when the user explicitly asks; never push automatically after a commit.
 - Never commit `data/` or `.env*`.
 
 ## Agent skills
